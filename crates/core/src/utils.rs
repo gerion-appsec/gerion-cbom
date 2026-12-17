@@ -160,24 +160,13 @@ mod tests {
 
     #[test]
     fn test_parse_jca_standard_signature_oids() {
+        // A JCA ECDSA name states the digest, not the curve: the key gives the curve.
         let cases = [
-            (
-                "SHA256withECDSA",
-                "ECDSA-P-256-SHA-256",
-                "1.2.840.10045.4.3.2",
-            ),
-            (
-                "SHA384withECDSA",
-                "ECDSA-P-384-SHA-384",
-                "1.2.840.10045.4.3.3",
-            ),
-            (
-                "SHA512withECDSA",
-                "ECDSA-P-521-SHA-512",
-                "1.2.840.10045.4.3.4",
-            ),
-            ("SHA224withECDSA", "SHA224withECDSA", "1.2.840.10045.4.3.1"),
-            ("SHA1withECDSA", "SHA1withECDSA", "1.2.840.10045.4.1"),
+            ("SHA256withECDSA", "ECDSA-SHA-256", "1.2.840.10045.4.3.2"),
+            ("SHA384withECDSA", "ECDSA-SHA-384", "1.2.840.10045.4.3.3"),
+            ("SHA512withECDSA", "ECDSA-SHA-512", "1.2.840.10045.4.3.4"),
+            ("SHA224withECDSA", "ECDSA-SHA-224", "1.2.840.10045.4.3.1"),
+            ("SHA1withECDSA", "ECDSA-SHA-1", "1.2.840.10045.4.1"),
             (
                 "SHA256withRSA",
                 "RSA-PKCS1-1.5-SHA-256",
@@ -200,9 +189,10 @@ mod tests {
             ),
             ("SHA1withRSA", "RSA-PKCS1-1.5-SHA-1", "1.2.840.113549.1.1.5"),
             ("MD5withRSA", "RSA-PKCS1-1.5-MD5", "1.2.840.113549.1.1.4"),
-            ("SHA1withDSA", "SHA1withDSA", "1.2.840.10040.4.3"),
-            ("SHA224withDSA", "SHA224withDSA", "2.16.840.1.101.3.4.3.1"),
-            ("SHA256withDSA", "SHA256withDSA", "2.16.840.1.101.3.4.3.2"),
+            // The registry names DSA signatures `DSA-{hash}`.
+            ("SHA1withDSA", "DSA-SHA-1", "1.2.840.10040.4.3"),
+            ("SHA224withDSA", "DSA-SHA-224", "2.16.840.1.101.3.4.3.1"),
+            ("SHA256withDSA", "DSA-SHA-256", "2.16.840.1.101.3.4.3.2"),
         ];
 
         for (raw, expected_name, expected_oid) in cases {

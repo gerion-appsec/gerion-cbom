@@ -63,7 +63,7 @@ def test_cross_module_constant(tmp_path: Path, version: str, schema: SchemaVersi
     )
     bom = scan_and_validate(tmp_path, version, schema)
     algos = algorithms_by_name(bom)
-    assert "JWS" not in algos
+    assert "unresolved-signature" not in algos
     rsa = algos["RSA-PKCS1-1.5-SHA-256"]
     assert rsa["cryptoProperties"]["algorithmProperties"]["cryptoFunctions"] == ["sign"]
     assert rsa["evidence"]["identity"][0]["confidence"] == pytest.approx(0.8)
@@ -88,7 +88,7 @@ def test_pyproject_subproject_root_resolution(
     )
     bom = scan_and_validate(tmp_path, version, schema)
     algos = algorithms_by_name(bom)
-    assert "JWS" not in algos
+    assert "unresolved-signature" not in algos
     rsa = algos["RSA-PKCS1-1.5-SHA-256"]
     occs = occurrences_in(rsa, "services/gateway/jwt_service.py")
     assert len(occs) == 1
@@ -121,7 +121,7 @@ def test_settings_default(tmp_path: Path, version: str, schema: SchemaVersion) -
     )
     bom = scan_and_validate(tmp_path, version, schema)
     algos = algorithms_by_name(bom)
-    assert "JWS" not in algos
+    assert "unresolved-signature" not in algos
 
     rsa = algos["RSA-PKCS1-1.5-SHA-256"]
     assert rsa["cryptoProperties"]["algorithmProperties"]["cryptoFunctions"] == ["verify"]
@@ -161,7 +161,7 @@ def test_instance_attribute_in_init(tmp_path: Path, version: str, schema: Schema
     )
     bom = scan_and_validate(tmp_path, version, schema)
     algos = algorithms_by_name(bom)
-    assert "JWS" not in algos
+    assert "unresolved-signature" not in algos
     rsa = algos["RSA-PKCS1-1.5-SHA-256"]
     assert rsa["cryptoProperties"]["algorithmProperties"]["cryptoFunctions"] == ["verify"]
     assert rsa["evidence"]["identity"][0]["confidence"] == pytest.approx(0.6)
@@ -184,7 +184,7 @@ def test_relative_import(tmp_path: Path, version: str, schema: SchemaVersion) ->
     )
     bom = scan_and_validate(tmp_path, version, schema)
     algos = algorithms_by_name(bom)
-    assert "JWS" not in algos
+    assert "unresolved-signature" not in algos
     rsa = algos["RSA-PKCS1-1.5-SHA-256"]
     assert rsa["evidence"]["identity"][0]["confidence"] == pytest.approx(0.8)
     assert sorted(rsa["cryptoProperties"]["algorithmProperties"]["cryptoFunctions"]) == [
@@ -197,7 +197,8 @@ def test_relative_import(tmp_path: Path, version: str, schema: SchemaVersion) ->
 
 @pytest.mark.parametrize("version,schema", VERSIONS)
 def test_ambiguity_stays_unresolved(tmp_path: Path, version: str, schema: SchemaVersion) -> None:
-    # 1. Constant assigned twice stays unresolved at the call site.
+    # 1. Constant assigned twice stays unresolved at the call site: `unresolved-signature`,
+    #    the name every scanner gives an algorithm chosen at runtime.
     dup_dir = tmp_path / "dup"
     dup_dir.mkdir()
     (dup_dir / "constants.py").write_text('ALG = "RS256"\nALG = "HS256"\n')
@@ -206,11 +207,13 @@ def test_ambiguity_stays_unresolved(tmp_path: Path, version: str, schema: Schema
     )
     bom = scan_and_validate(dup_dir, version, schema)
     algos = algorithms_by_name(bom)
-    assert "JWS" in algos
-    assert algos["JWS"]["evidence"]["identity"][0]["confidence"] == pytest.approx(0.4)
-    assert len(occurrences_in(algos["JWS"], "svc.py")) == 1
+    assert "unresolved-signature" in algos
+    assert algos["unresolved-signature"]["evidence"]["identity"][0]["confidence"] == pytest.approx(
+        0.4
+    )
+    assert len(occurrences_in(algos["unresolved-signature"], "svc.py")) == 1
     for name, comp in algos.items():
-        if name != "JWS":
+        if name != "unresolved-signature":
             assert occurrences_in(comp, "svc.py") == [], f"Unexpected guessed algorithm {name}"
 
     # 2. Settings attribute without a default stays unresolved and emits no guessed algorithm.
@@ -229,8 +232,10 @@ def test_ambiguity_stays_unresolved(tmp_path: Path, version: str, schema: Schema
     )
     bom2 = scan_and_validate(nodef_dir, version, schema)
     algos2 = algorithms_by_name(bom2)
-    assert set(algos2.keys()) == {"JWS"}
-    assert algos2["JWS"]["evidence"]["identity"][0]["confidence"] == pytest.approx(0.4)
+    assert set(algos2.keys()) == {"unresolved-signature"}
+    assert algos2["unresolved-signature"]["evidence"]["identity"][0]["confidence"] == pytest.approx(
+        0.4
+    )
 
     # 3. Ambiguous module path across two subprojects leaves outside caller unresolved.
     ambig_dir = tmp_path / "ambig"
@@ -243,8 +248,8 @@ def test_ambiguity_stays_unresolved(tmp_path: Path, version: str, schema: Schema
     )
     bom3 = scan_and_validate(ambig_dir, version, schema)
     algos3 = algorithms_by_name(bom3)
-    assert "JWS" in algos3
-    assert len(occurrences_in(algos3["JWS"], "top.py")) == 1
+    assert "unresolved-signature" in algos3
+    assert len(occurrences_in(algos3["unresolved-signature"], "top.py")) == 1
 
 
 @pytest.mark.parametrize("version,schema", VERSIONS)
@@ -274,7 +279,7 @@ def test_local_shadowing(tmp_path: Path, version: str, schema: SchemaVersion) ->
     )
     bom = scan_and_validate(tmp_path, version, schema)
     algos = algorithms_by_name(bom)
-    assert "JWS" not in algos
+    assert "unresolved-signature" not in algos
 
     hs256 = algos["HMAC-SHA-256"]
     rs256 = algos["RSA-PKCS1-1.5-SHA-256"]

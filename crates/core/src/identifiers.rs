@@ -127,7 +127,7 @@ pub fn lookup_jwa(id: &str) -> Option<StandardIdentifier> {
         "EdDSA" => StandardIdentifier::new("jwa", "Ed25519", "signature", "ED25519"),
 
         // JWE Key Management
-        "RSA1_5" => StandardIdentifier::new("jwa", "RSAES-PKCS1", "pke", "RSA"),
+        "RSA1_5" => StandardIdentifier::new("jwa", "RSA-PKCS1-1.5", "pke", "RSA"),
         "RSA-OAEP" => StandardIdentifier::new("jwa", "RSA-OAEP", "pke", "RSA-OAEP"),
         "RSA-OAEP-256" => StandardIdentifier::new("jwa", "RSA-OAEP-SHA-256", "pke", "RSA-OAEP"),
         "RSA-OAEP-384" => StandardIdentifier::new("jwa", "RSA-OAEP-SHA-384", "pke", "RSA-OAEP"),
@@ -226,6 +226,7 @@ pub fn lookup_ssh(id: &str) -> Option<StandardIdentifier> {
         "curve25519-sha256" | "curve25519-sha256@libssh.org" => {
             StandardIdentifier::new("ssh", "X25519", "key-agree", "X25519")
         }
+        "curve448-sha512" => StandardIdentifier::new("ssh", "X448", "key-agree", "X448"),
         "ecdh-sha2-nistp256" => {
             StandardIdentifier::new("ssh", "ECDH", "key-agree", "ECDH").with_curve("nist/P-256")
         }
@@ -238,14 +239,27 @@ pub fn lookup_ssh(id: &str) -> Option<StandardIdentifier> {
         "diffie-hellman-group1-sha1"
         | "diffie-hellman-group14-sha1"
         | "diffie-hellman-group14-sha256"
+        | "diffie-hellman-group15-sha512"
         | "diffie-hellman-group16-sha512"
+        | "diffie-hellman-group17-sha512"
         | "diffie-hellman-group18-sha512"
         | "diffie-hellman-group-exchange-sha1"
-        | "diffie-hellman-group-exchange-sha256" => {
+        | "diffie-hellman-group-exchange-sha256"
+        | "diffie-hellman-group14-sha224@ssh.com"
+        | "diffie-hellman-group14-sha256@ssh.com"
+        | "diffie-hellman-group15-sha256@ssh.com"
+        | "diffie-hellman-group15-sha384@ssh.com"
+        | "diffie-hellman-group16-sha384@ssh.com"
+        | "diffie-hellman-group16-sha512@ssh.com"
+        | "diffie-hellman-group18-sha512@ssh.com" => {
             StandardIdentifier::new("ssh", "DH", "key-agree", "DH")
         }
-        "mlkem768x25519-sha256" => {
-            StandardIdentifier::new("ssh", "ML-KEM-768", "kem", "ML-KEM-768")
+        // Hybrid key exchanges, named as their TLS groups (RFC 10024): ML-KEM with a
+        // classical exchange is neither on its own.
+        "mlkem768x25519-sha256" => StandardIdentifier::new("ssh", "X25519MLKEM768", "kem", ""),
+        "mlkem768nistp256-sha256" => StandardIdentifier::new("ssh", "SecP256r1MLKEM768", "kem", ""),
+        "mlkem1024nistp384-sha384" => {
+            StandardIdentifier::new("ssh", "SecP384r1MLKEM1024", "kem", "")
         }
         "sntrup761x25519-sha512" | "sntrup761x25519-sha512@openssh.com" => {
             StandardIdentifier::new("ssh", "sntrup761", "kem", "")
@@ -416,7 +430,7 @@ mod tests {
         );
         assert_eq!(
             lookup_ssh("mlkem768x25519-sha256").map(|s| (s.algorithm, s.primitive)),
-            Some(("ML-KEM-768", "kem"))
+            Some(("X25519MLKEM768", "kem"))
         );
         assert_eq!(
             lookup_ssh("rsa-sha2-512").map(|s| s.algorithm),

@@ -48,13 +48,19 @@ There is **one component per distinct asset**. Every place where the asset appea
 | `classicalSecurityLevel` | Classical strength in bits. 0 for broken algorithms. |
 | `nistQuantumSecurityLevel` | NIST category, 1 to 5. 0 for classical public-key algorithms. |
 
-Names follow the CycloneDX cryptography registry and include what is known: `AES-128-GCM`, `RSA-PKCS1-1.5-SHA-256`. Elliptic-curve names carry the curve when it is known: `EC-P-256`, `ECDSA-P-256-SHA-256`, `EC-secp256k1`. A plain `EC` is on an unknown curve. `Fernet` is reported as its two parts, `AES-128-CBC` and `HMAC-SHA-256`.
+Names follow the CycloneDX cryptography registry, in its spelling, and include what is known: `AES-128-GCM`, `RSA-PKCS1-1.5-SHA-256`, `RSA-PSS-SHA-256`, `DSA-SHA-1`, `ChaCha20`, `Twofish-CBC`, `x25519`. A hybrid key exchange has the name of its TLS group, `X25519MLKEM768`, also when SSH negotiates it. Two components never share a name, so a name states what tells two uses apart:
+
+- A block cipher carries its mode, and its padding where the registry has room for one: `3DES-CBC`, `AES-256-CBC-PKCS5`, `AES-CBC-NoPadding`. A padding the code does not state is left out of the name, and uses whose paddings differ under one name (`3DES-CBC`) give the component no `padding`.
+- RSA encryption carries its scheme: `RSA-OAEP-SHA-256`, `RSA-PKCS1-1.5`. A plain `RSA` states none.
+- Elliptic-curve names carry the curve when it is known: `EC-P-256`, `ECDSA-P-256-SHA-256`, `EC-secp256k1`. A plain `EC` is on an unknown curve. A JCA or X.509 signature name states only the digest (`SHA256withECDSA` is `ECDSA-SHA-256`); the curve is added when the key gives it.
+
+`Fernet` is reported as its two parts, `AES-128-CBC-PKCS7` and `HMAC-SHA-256`.
 
 ### Keys and other material
 
 `relatedCryptoMaterialProperties` has `type` (`key`, `private-key`, `public-key`, `secret-key`, `credential`, or `other` for keystores), `size`, `format` and `algorithmRef`.
 
-A key is named after its algorithm and size (`RSA-2048`), or its algorithm and type when the size is unknown (`EC-P-256-private-key`). The same key read from a file and generated in code are two components, because `format` differs.
+A key is named after its algorithm, its size when known, and its type: `RSA-2048-private-key`, `RSA-2048-public-key`, `AES-256-secret-key`, `EC-P-256-private-key`. A private and a public key are never one name, nor a key and its algorithm. The same key read from a file and generated in code are two components, because `format` differs.
 
 A key links to the algorithm it was created with. Without that evidence, it links to the nearest compatible algorithm in the same file, with confidence 0.4. A key with no compatible algorithm is still reported, without a link.
 

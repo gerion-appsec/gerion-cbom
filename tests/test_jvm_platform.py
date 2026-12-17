@@ -369,15 +369,15 @@ def test_android_keystore_spec_and_androidx_security(tmp_path: Path) -> None:
     # The KeyGenerator's AES key specified as 256-bit GCM: the generator, its key, and the
     # specification at the builder, the mode and the padding.
     assert found["AES-256"] == [11, 20, 34]
-    assert found["key:AES-256"] == [34]
+    assert found["key:AES-256-secret-key"] == [34]
     assert {12, 16, 17}.issubset(found["AES-256-GCM"])
     # KeyProperties constants fold into a transformation.
-    assert found["AES-CBC"] == [21]
+    assert found["AES-CBC-PKCS7"] == [21]
     # The master key, its scheme, the preference schemes and the file scheme.
     assert {22, 23, 25, 30, 32, 33}.issubset(found["AES-256-GCM"])
     assert found["AES-256-SIV"] == [25, 29]
-    assert found["key:AES-256-SIV-512"] == [25]
-    assert found["key:AES-256-GCM"] == [22, 25, 32]
+    assert found["key:AES-256-SIV-512-secret-key"] == [25]
+    assert found["key:AES-256-GCM-secret-key"] == [22, 25, 32]
     assert found["HKDF"] == [33]
     assert "pkg:maven/androidx.security/security-crypto" in _libraries(bom)
     assert not any(name.startswith("unresolved") for name in found)
@@ -445,7 +445,7 @@ def test_okio_hashes_and_hmacs(tmp_path: Path) -> None:
 def test_tink_nimbus_and_bouncy_castle(tmp_path: Path) -> None:
     found = _by_name(_scan(tmp_path, "Libs.kt", LIBRARIES_KOTLIN))
     assert found["AES-256-GCM"] == [15, 16]
-    assert found["key:AES-256-GCM"] == [15]
+    assert found["key:AES-256-GCM-secret-key"] == [15]
     assert found["AES-128-GCM"] == [18]
     assert found["RSA"] == [19]
     assert found["EC-P-256"] == [20]

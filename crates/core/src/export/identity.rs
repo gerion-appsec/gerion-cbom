@@ -11,6 +11,8 @@
 
 use std::collections::HashSet;
 
+use super::naming::{block_cipher_name_slots, named_padding};
+
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub(super) struct AlgoIdentity {
     pub(super) name: String,
@@ -34,7 +36,18 @@ impl AlgoIdentity {
         {
             self.padding = None;
         }
-        if self.name.starts_with("RSA-OAEP") {
+        // An RSA name states its scheme (`RSA-OAEP`, `RSA-PKCS1-1.5`); a plain `RSA` is one
+        // component, whatever padding its uses state.
+        if self.name.starts_with("RSA") {
+            self.padding = None;
+        }
+        // A block cipher's name carries every padding that tells two of its uses apart; any
+        // other padding (unstated, or one the mode does not use) is one name and one component.
+        if let Some(padding_slot) =
+            crate::family::family(&self.name).and_then(block_cipher_name_slots)
+            && !(padding_slot
+                && named_padding(self.mode.as_deref(), self.padding.as_deref()).is_some())
+        {
             self.padding = None;
         }
         self

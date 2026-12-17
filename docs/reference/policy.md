@@ -25,6 +25,7 @@ The same in every profile:
 | Hash | MD2, MD4, MD5, SHA-0, SHA-1 |
 | Signature | Made over MD5 or SHA-1 |
 | Cipher | DES, triple DES, RC2, RC4, Blowfish |
+| Password-based encryption | A JCA `PBEWith…` scheme with DES, RC2, RC4, MD2 or MD5 (`PBEWithMD5AndDES`) |
 | RSA, DSA, finite-field DH | Key under 2048 bits |
 | Elliptic curve | Under 224 bits |
 | Random generator | Non-cryptographic, where its value becomes a secret |
@@ -37,7 +38,7 @@ HMAC-SHA-1, PBKDF2 with SHA-1 and SHA1PRNG are not `weak`: they do not depend on
 
 | Profile | `quantum-safe` | `quantum-vulnerable` | Deadline |
 | --- | --- | --- | --- |
-| `default` | ML-KEM, ML-DSA, SLH-DSA, LMS/HSS, XMSS, hybrid KEMs, composite ML-DSA. Symmetric ciphers and hashes are `na`. | Classical public-key algorithms | none |
+| `default` | ML-KEM, ML-DSA, SLH-DSA, LMS/HSS, XMSS, hybrid KEMs, composite ML-DSA, also without a parameter set (`ML-KEM`). Symmetric ciphers and hashes are `na`. | Classical public-key algorithms | none |
 | `nist-ir-8547` | The above, and approved ciphers and hashes of 128 bits or more | Classical public-key algorithms; 112-bit parameters such as SHA-224 | 2030 (disallowed after 2035) |
 | `cnsa-2.0` | ML-KEM-1024, ML-DSA-87, LMS, XMSS, AES-256, SHA-384, SHA-512 and their HMACs, and hybrids with those parameters | Everything else, including AES-128, SHA-256 and ML-KEM-768 | 2030 for ciphers and hashes; by category for public-key algorithms |
 

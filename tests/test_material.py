@@ -201,7 +201,8 @@ def test_certificates_keys_and_keystores(tmp_path: Path, version: str, schema: o
     assert expired["subjectPublicKeyRef"] == "crypto/public-key/rsa-1024-x.509"
 
     ec_cert = names["ec.example"][0]["cryptoProperties"]["certificateProperties"]
-    assert ec_cert["signatureAlgorithmRef"].startswith("crypto/algorithm/ecdsa-p-256-sha-256@")
+    # `ecdsa-with-SHA256` names the digest; the issuer's curve is not in the certificate.
+    assert ec_cert["signatureAlgorithmRef"].startswith("crypto/algorithm/ecdsa-sha-256@")
     assert ec_cert["subjectPublicKeyRef"] == "crypto/public-key/ec-p-256-x.509"
 
     def material(ref: str) -> dict:
@@ -225,7 +226,7 @@ def test_certificates_keys_and_keystores(tmp_path: Path, version: str, schema: o
     assert occurrences(material("crypto/private-key/rsa-3072-openssh")) == [
         ("deploy/id_rsa", 1, "encrypted OpenSSH private key (public part read)")
     ]
-    assert material("crypto/public-key/rsa-3072-openssh")["name"] == "RSA-3072"
+    assert material("crypto/public-key/rsa-3072-openssh")["name"] == "RSA-3072-public-key"
     assert material("crypto/private-key/ed25519-openssh")
     assert material("crypto/public-key/ed25519-openssh")
 
@@ -245,7 +246,7 @@ def test_certificates_keys_and_keystores(tmp_path: Path, version: str, schema: o
         if c.get("cryptoProperties", {}).get("assetType") == "algorithm"
     }
     assert {"RSA-2048", "RSA-1024", "RSA-3072", "EC-P-256", "Ed25519"} <= algorithms
-    assert {"RSA-PKCS1-1.5-SHA-256", "RSA-PKCS1-1.5-SHA-1", "ECDSA-P-256-SHA-256"} <= algorithms
+    assert {"RSA-PKCS1-1.5-SHA-256", "RSA-PKCS1-1.5-SHA-1", "ECDSA-SHA-256"} <= algorithms
 
     edges = {d["ref"]: d.get("dependsOn", []) for d in bom["dependencies"]}
     assert edges[server["bom-ref"]] == sorted(

@@ -256,11 +256,11 @@ def test_kotlin_matches_java_translation(
 def test_kotlin_companion_constants_match_java_static_fields(tmp_path: Path) -> None:
     kotlin = _algorithms(_scan(tmp_path / "kotlin", {"Holder.kt": CONSTANTS_KOTLIN}))
     assert _lines(kotlin["SHA3-256"]) == [5]
-    assert _lines(kotlin["AES-CBC"]) == [6]
+    assert _lines(kotlin["AES-CBC-PKCS5"]) == [6]
     java = _algorithms(_scan(tmp_path / "java", {"Holder.java": CONSTANTS_JAVA}))
     assert {n for n in kotlin if not n.startswith("unresolved-")} <= set(java) | {
         "SHA3-256",
-        "AES-CBC",
+        "AES-CBC-PKCS5",
     }
 
 
@@ -296,13 +296,13 @@ def test_kotlin_idioms(tmp_path: Path) -> None:
     algos = _algorithms(_scan(tmp_path, {"Box.kt": source}))
     assert _lines(algos["SHA-512"]) == [8]
     assert _lines(algos["HMAC-SHA-384"]) == [9]
-    for name in ("AES-GCM", "AES-CBC"):
+    for name in ("AES-GCM", "AES-CBC-PKCS5"):
         assert _lines(algos[name]) == [11]
         # As Java's `var mode = c ? "A" : "B"`: the bound set keeps the call's confidence.
         assert algos[name]["evidence"]["identity"][0]["confidence"] == pytest.approx(0.8)
     for name in ("SHA-1", "SHA-384"):
         assert _lines(algos[name]) == [13]
-    assert _lines(algos["ECDSA-P-256-SHA-256"]) == [14]
+    assert _lines(algos["ECDSA-SHA-256"]) == [14]
     assert _lines(algos["MD5"]) == [15]
     assert _lines(algos["SHA-224"]) == [15]
     assert 17 in _lines(algos["RSA-2048"])
@@ -644,7 +644,7 @@ def test_java_and_kotlin_resolve_each_other_in_one_project_pass(tmp_path: Path) 
             (Path(o["location"]).name, o["line"]) for o in algos[name]["evidence"]["occurrences"]
         )
 
-    assert sites("ECDSA-P-256-SHA-256") == [("UseKt.kt", 6)]
+    assert sites("ECDSA-SHA-256") == [("UseKt.kt", 6)]
     assert sites("AES-GCM") == [("UseKt.kt", 7)]
     assert sites("PBKDF2-SHA-256") == [("UseJava.java", 10), ("UseKt.kt", 8)]
     assert sites("SHA-384") == [("Imported.kt", 4), ("UseJava.java", 8)]
@@ -916,10 +916,10 @@ def test_kotlin_calls_of_top_level_functions_resolve(tmp_path: Path) -> None:
         (row[0], occurrence) for row in _rows(bom) for occurrence in row[4] if row[1] == "algorithm"
     }
     assert ("AES-GCM", ("Wrap", 11)) in sites
-    assert ("DES", ("Other", 2)) in sites
+    assert ("DES-ECB", ("Other", 2)) in sites
     assert ("RC4", ("Imp", 4)) in sites
     assert ("MD5", ("Imp", 4)) in sites
-    assert ("AES-CBC", ("UseJava", 3)) in sites
+    assert ("AES-CBC-PKCS5", ("UseJava", 3)) in sites
     # A private top-level function has no caller outside its file: its sink resolves too.
     assert ("HMAC-SHA-256", ("Wrap", 10)) in sites
     assert ("unresolved-mac", ("Wrap", 10)) not in sites
@@ -1107,9 +1107,9 @@ def test_kotlin_primary_constructor_value_tracking(tmp_path: Path) -> None:
     assert by_line[42] == {"SHA-256"}
     assert by_line[59] == {"SHA-512"}
     # Superclass delegation `: Base(...)` resolves both direct and forwarding subclasses.
-    assert by_line[47] == {"AES-GCM", "AES-CBC"}
+    assert by_line[47] == {"AES-GCM", "AES-CBC-PKCS5"}
     assert by_line[50] == {"AES-GCM"}
-    assert by_line[60] == {"AES-CBC"}
+    assert by_line[60] == {"AES-CBC-PKCS5"}
 
 
 PRIMARY_PARITY_KOTLIN = """\

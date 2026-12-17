@@ -175,7 +175,9 @@ pub(super) fn resolve_findings(
         }
         let algorithm = link.map(|(idx, _)| algo_occurrences[idx].identity.name.as_str());
         mat.finding.name = match (algorithm, mat.size) {
-            (Some(algo), Some(bits)) => material_name(algo, bits),
+            // The type is always in the name: a private and a public key of one algorithm
+            // and size are two names (`RSA-2048-private-key`, `RSA-2048-public-key`).
+            (Some(algo), Some(bits)) => format!("{}-{}", material_name(algo, bits), mat.mat_type),
             (Some(algo), None) => format!("{algo}-{}", mat.mat_type),
             (None, Some(bits)) => format!("{}-{bits}", mat.mat_type),
             (None, None) => mat.mat_type.clone(),

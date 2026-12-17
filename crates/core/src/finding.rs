@@ -157,20 +157,25 @@ impl Finding {
                     suffix
                 };
                 // NIST AES OIDs encode both the key length and mode.
-                let mode_arc = match suffix {
-                    "-ECB" => Some(1),
-                    "-CBC" => Some(2),
-                    "-OFB" => Some(3),
-                    "-CFB" => Some(4),
-                    "-KeyWrap" => Some(5),
-                    "-GCM" => Some(6),
-                    "-CCM" => Some(7),
+                // The padding that may follow the mode (`-CBC-PKCS5`) does not change the OID.
+                let mode_arc = match suffix.strip_prefix('-').and_then(|s| s.split('-').next()) {
+                    Some("ECB") => Some(1),
+                    Some("CBC") => Some(2),
+                    Some("OFB") => Some(3),
+                    Some("CFB") => Some(4),
+                    Some("KeyWrap") => Some(5),
+                    Some("GCM") => Some(6),
+                    Some("CCM") => Some(7),
                     _ => None,
                 };
-                if let Some(arc) = mode_arc {
-                    let offset = (bits - 128) / 64 * 20;
-                    props.oid = Some(format!("2.16.840.1.101.3.4.1.{}", offset + arc));
-                }
+                // A mode without a NIST arc (CTR) or no mode at all has only the AES OID.
+                props.oid = Some(mode_arc.map_or_else(
+                    || "2.16.840.1.101.3.4.1".to_owned(),
+                    |arc| {
+                        let offset = (bits - 128) / 64 * 20;
+                        format!("2.16.840.1.101.3.4.1.{}", offset + arc)
+                    },
+                ));
                 self.name = format!("AES-{bits}{suffix}");
                 algo.classical_security_level = u16::try_from(bits).ok();
                 algo.nist_quantum_security_level = Some(match bits {

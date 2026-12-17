@@ -181,7 +181,8 @@ pub fn registry_entry(clean_name: &str) -> Option<CatalogEntry> {
         "AES-128" | "AES128" => Some((
             "AES-128".to_string(),
             CryptoType::Algorithm {
-                oid: "2.16.840.1.101.3.4.1.2",
+                // The NIST arcs under AES name a key size and a mode together.
+                oid: "2.16.840.1.101.3.4.1",
                 primitive: "block-cipher",
                 parameter_set: Some("128"),
                 functions: &["encrypt", "decrypt"],
@@ -192,7 +193,7 @@ pub fn registry_entry(clean_name: &str) -> Option<CatalogEntry> {
         "AES-192" => Some((
             "AES-192".to_string(),
             CryptoType::Algorithm {
-                oid: "2.16.840.1.101.3.4.1.22",
+                oid: "2.16.840.1.101.3.4.1",
                 primitive: "block-cipher",
                 parameter_set: Some("192"),
                 functions: &["encrypt", "decrypt"],
@@ -203,7 +204,7 @@ pub fn registry_entry(clean_name: &str) -> Option<CatalogEntry> {
         "AES-256" | "AES256" => Some((
             "AES-256".to_string(),
             CryptoType::Algorithm {
-                oid: "2.16.840.1.101.3.4.1.42",
+                oid: "2.16.840.1.101.3.4.1",
                 primitive: "block-cipher",
                 parameter_set: Some("256"),
                 functions: &["encrypt", "decrypt"],
@@ -451,7 +452,7 @@ pub fn registry_entry(clean_name: &str) -> Option<CatalogEntry> {
         "CHACHA20" | "CHACHA" => Some((
             "CHACHA20".to_string(),
             CryptoType::Algorithm {
-                oid: "1.2.840.113549.1.9.16.3.18",
+                oid: "",
                 primitive: "stream-cipher",
                 parameter_set: Some("256"),
                 functions: &["encrypt", "decrypt"],
@@ -629,12 +630,37 @@ pub fn registry_entry(clean_name: &str) -> Option<CatalogEntry> {
                 nist_quantum_security_level: Some(0),
             },
         )),
-        "ECDH" => Some((
+        // `ECDHC` is Bouncy Castle's cofactor ECDH.
+        "ECDH" | "ECDHC" => Some((
             "ECDH".to_string(),
             CryptoType::Algorithm {
                 oid: "1.3.132.1.12",
                 primitive: "key-agree",
-                parameter_set: Some("256"),
+                // The curve, when known, gives the size.
+                parameter_set: None,
+                functions: &["keygen"],
+                classical_security_level: None,
+                nist_quantum_security_level: Some(0),
+            },
+        )),
+        "ECMQV" => Some((
+            "ECMQV".to_string(),
+            CryptoType::Algorithm {
+                oid: "1.3.132.1.15",
+                primitive: "key-agree",
+                parameter_set: None,
+                functions: &["keygen"],
+                classical_security_level: None,
+                nist_quantum_security_level: Some(0),
+            },
+        )),
+        // The JCA name of X25519 and X448 key agreement; the curve is a parameter.
+        "XDH" => Some((
+            "XDH".to_string(),
+            CryptoType::Algorithm {
+                oid: "",
+                primitive: "key-agree",
+                parameter_set: None,
                 functions: &["keygen"],
                 classical_security_level: None,
                 nist_quantum_security_level: Some(0),
@@ -914,8 +940,26 @@ pub fn registry_entry(clean_name: &str) -> Option<CatalogEntry> {
             },
         )),
         // ECDSA and DSA JCA / JWT signature identifiers
-        "SHA1WITHECDSA" => Some((
-            "SHA1withECDSA".to_string(),
+        // Stateful hash-based signatures (NIST SP 800-208); `HSS/LMS` is the JDK name.
+        "HSS/LMS" | "HSSLMS" | "LMS" => Some((
+            if clean_name == "LMS" {
+                "LMS"
+            } else {
+                "HSS/LMS"
+            }
+            .to_string(),
+            CryptoType::Algorithm {
+                oid: "1.2.840.113549.1.9.16.3.17",
+                primitive: "signature",
+                parameter_set: None,
+                functions: &["sign", "verify"],
+                classical_security_level: None,
+                nist_quantum_security_level: None,
+            },
+        )),
+        // JCA and X.509 ECDSA signatures name the digest, never the curve.
+        "SHA1WITHECDSA" | "ECDSA-SHA-1" => Some((
+            "ECDSA-SHA-1".to_string(),
             CryptoType::Algorithm {
                 oid: "1.2.840.10045.4.1",
                 primitive: "signature",
@@ -925,12 +969,45 @@ pub fn registry_entry(clean_name: &str) -> Option<CatalogEntry> {
                 nist_quantum_security_level: Some(0),
             },
         )),
-        "SHA224WITHECDSA" => Some((
-            "SHA224withECDSA".to_string(),
+        "SHA224WITHECDSA" | "ECDSA-SHA-224" => Some((
+            "ECDSA-SHA-224".to_string(),
             CryptoType::Algorithm {
                 oid: "1.2.840.10045.4.3.1",
                 primitive: "signature",
-                parameter_set: Some("224"),
+                parameter_set: None,
+                functions: &["sign", "verify"],
+                classical_security_level: None,
+                nist_quantum_security_level: Some(0),
+            },
+        )),
+        "SHA256WITHECDSA" | "ECDSA-SHA-256" => Some((
+            "ECDSA-SHA-256".to_string(),
+            CryptoType::Algorithm {
+                oid: "1.2.840.10045.4.3.2",
+                primitive: "signature",
+                parameter_set: None,
+                functions: &["sign", "verify"],
+                classical_security_level: None,
+                nist_quantum_security_level: Some(0),
+            },
+        )),
+        "SHA384WITHECDSA" | "ECDSA-SHA-384" => Some((
+            "ECDSA-SHA-384".to_string(),
+            CryptoType::Algorithm {
+                oid: "1.2.840.10045.4.3.3",
+                primitive: "signature",
+                parameter_set: None,
+                functions: &["sign", "verify"],
+                classical_security_level: None,
+                nist_quantum_security_level: Some(0),
+            },
+        )),
+        "SHA512WITHECDSA" | "ECDSA-SHA-512" => Some((
+            "ECDSA-SHA-512".to_string(),
+            CryptoType::Algorithm {
+                oid: "1.2.840.10045.4.3.4",
+                primitive: "signature",
+                parameter_set: None,
                 functions: &["sign", "verify"],
                 classical_security_level: None,
                 nist_quantum_security_level: Some(0),
@@ -947,7 +1024,7 @@ pub fn registry_entry(clean_name: &str) -> Option<CatalogEntry> {
                 nist_quantum_security_level: Some(0),
             },
         )),
-        "ES256" | "SHA256WITHECDSA" | "ECDSA-P-256-SHA-256" => Some((
+        "ES256" | "ECDSA-P-256-SHA-256" => Some((
             "ECDSA-P-256-SHA-256".to_string(),
             CryptoType::Algorithm {
                 oid: "1.2.840.10045.4.3.2",
@@ -958,7 +1035,7 @@ pub fn registry_entry(clean_name: &str) -> Option<CatalogEntry> {
                 nist_quantum_security_level: Some(0),
             },
         )),
-        "ES384" | "SHA384WITHECDSA" | "ECDSA-P-384-SHA-384" => Some((
+        "ES384" | "ECDSA-P-384-SHA-384" => Some((
             "ECDSA-P-384-SHA-384".to_string(),
             CryptoType::Algorithm {
                 oid: "1.2.840.10045.4.3.3",
@@ -969,7 +1046,7 @@ pub fn registry_entry(clean_name: &str) -> Option<CatalogEntry> {
                 nist_quantum_security_level: Some(0),
             },
         )),
-        "ES512" | "SHA512WITHECDSA" | "ECDSA-P-521-SHA-512" => Some((
+        "ES512" | "ECDSA-P-521-SHA-512" => Some((
             "ECDSA-P-521-SHA-512".to_string(),
             CryptoType::Algorithm {
                 oid: "1.2.840.10045.4.3.4",
@@ -980,8 +1057,8 @@ pub fn registry_entry(clean_name: &str) -> Option<CatalogEntry> {
                 nist_quantum_security_level: Some(0),
             },
         )),
-        "SHA1WITHDSA" => Some((
-            "SHA1withDSA".to_string(),
+        "SHA1WITHDSA" | "DSA-SHA-1" => Some((
+            "DSA-SHA-1".to_string(),
             CryptoType::Algorithm {
                 oid: "1.2.840.10040.4.3",
                 primitive: "signature",
@@ -991,8 +1068,8 @@ pub fn registry_entry(clean_name: &str) -> Option<CatalogEntry> {
                 nist_quantum_security_level: Some(0),
             },
         )),
-        "SHA224WITHDSA" => Some((
-            "SHA224withDSA".to_string(),
+        "SHA224WITHDSA" | "DSA-SHA-224" => Some((
+            "DSA-SHA-224".to_string(),
             CryptoType::Algorithm {
                 oid: "2.16.840.1.101.3.4.3.1",
                 primitive: "signature",
@@ -1002,8 +1079,8 @@ pub fn registry_entry(clean_name: &str) -> Option<CatalogEntry> {
                 nist_quantum_security_level: Some(0),
             },
         )),
-        "SHA256WITHDSA" => Some((
-            "SHA256withDSA".to_string(),
+        "SHA256WITHDSA" | "DSA-SHA-256" => Some((
+            "DSA-SHA-256".to_string(),
             CryptoType::Algorithm {
                 oid: "2.16.840.1.101.3.4.3.2",
                 primitive: "signature",
@@ -1105,6 +1182,50 @@ pub fn registry_entry(clean_name: &str) -> Option<CatalogEntry> {
                 nist_quantum_security_level: None,
             },
         )),
+        "BLAKE2B-160" => Some((
+            "BLAKE2B-160".to_string(),
+            CryptoType::Algorithm {
+                oid: "1.3.6.1.4.1.1722.12.2.1.5",
+                primitive: "hash",
+                parameter_set: Some("160"),
+                functions: &["digest"],
+                classical_security_level: None,
+                nist_quantum_security_level: None,
+            },
+        )),
+        "BLAKE2B-256" => Some((
+            "BLAKE2B-256".to_string(),
+            CryptoType::Algorithm {
+                oid: "1.3.6.1.4.1.1722.12.2.1.8",
+                primitive: "hash",
+                parameter_set: Some("256"),
+                functions: &["digest"],
+                classical_security_level: None,
+                nist_quantum_security_level: None,
+            },
+        )),
+        "BLAKE2B-384" => Some((
+            "BLAKE2B-384".to_string(),
+            CryptoType::Algorithm {
+                oid: "1.3.6.1.4.1.1722.12.2.1.12",
+                primitive: "hash",
+                parameter_set: Some("384"),
+                functions: &["digest"],
+                classical_security_level: None,
+                nist_quantum_security_level: None,
+            },
+        )),
+        "BLAKE2S-160" => Some((
+            "BLAKE2S-160".to_string(),
+            CryptoType::Algorithm {
+                oid: "1.3.6.1.4.1.1722.12.2.2.5",
+                primitive: "hash",
+                parameter_set: Some("160"),
+                functions: &["digest"],
+                classical_security_level: None,
+                nist_quantum_security_level: None,
+            },
+        )),
         "BLAKE2S" | "BLAKE2S-256" => Some((
             "BLAKE2S".to_string(),
             CryptoType::Algorithm {
@@ -1127,7 +1248,7 @@ pub fn registry_entry(clean_name: &str) -> Option<CatalogEntry> {
                 nist_quantum_security_level: None,
             },
         )),
-        "GOST-3411" => Some((
+        "GOST-3411" | "GOST3411" => Some((
             "GOST-3411".to_string(),
             CryptoType::Algorithm {
                 oid: "1.2.643.2.2.9",
@@ -1142,6 +1263,40 @@ pub fn registry_entry(clean_name: &str) -> Option<CatalogEntry> {
         // =========================================================
         // MAC (Message Authentication Codes)
         // =========================================================
+        "CMAC" => Some((
+            "CMAC".to_string(),
+            CryptoType::Algorithm {
+                oid: "",
+                primitive: "mac",
+                parameter_set: None,
+                functions: &["tag"],
+                classical_security_level: None,
+                nist_quantum_security_level: None,
+            },
+        )),
+        "HMACRIPEMD160" | "HMAC-RIPEMD160" | "HMAC-RIPEMD-160" => Some((
+            "HMAC-RIPEMD-160".to_string(),
+            CryptoType::Algorithm {
+                oid: "1.3.6.1.5.5.8.1.4",
+                primitive: "mac",
+                parameter_set: Some("160"),
+                functions: &["tag"],
+                classical_security_level: None,
+                nist_quantum_security_level: None,
+            },
+        )),
+        // The tag is 64 or 128 bits (`SipHash128`): the name does not say which.
+        "SIPHASH" | "SIPHASH-2-4" => Some((
+            "SipHash".to_string(),
+            CryptoType::Algorithm {
+                oid: "",
+                primitive: "mac",
+                parameter_set: None,
+                functions: &["tag"],
+                classical_security_level: None,
+                nist_quantum_security_level: None,
+            },
+        )),
         "HMACMD5" | "HMAC-MD5" => Some((
             "HMAC-MD5".to_string(),
             CryptoType::Algorithm {
@@ -1211,7 +1366,7 @@ pub fn registry_entry(clean_name: &str) -> Option<CatalogEntry> {
         "POLY1305" => Some((
             "POLY1305".to_string(),
             CryptoType::Algorithm {
-                oid: "1.2.840.113549.1.9.16.3.18",
+                oid: "",
                 primitive: "mac",
                 parameter_set: Some("128"),
                 functions: &["tag"],
@@ -1655,6 +1810,28 @@ pub fn registry_entry(clean_name: &str) -> Option<CatalogEntry> {
             "HKDF".to_string(),
             CryptoType::Algorithm {
                 oid: "1.2.840.113549.1.9.16.3.28",
+                primitive: "kdf",
+                parameter_set: None,
+                functions: &["keyderive"],
+                classical_security_level: None,
+                nist_quantum_security_level: None,
+            },
+        )),
+        "SUNTLS12PRF" => Some((
+            "TLS12-PRF".to_string(),
+            CryptoType::Algorithm {
+                oid: "",
+                primitive: "kdf",
+                parameter_set: None,
+                functions: &["keyderive"],
+                classical_security_level: None,
+                nist_quantum_security_level: None,
+            },
+        )),
+        "SUNTLSPRF" => Some((
+            "TLS1-PRF".to_string(),
+            CryptoType::Algorithm {
+                oid: "",
                 primitive: "kdf",
                 parameter_set: None,
                 functions: &["keyderive"],

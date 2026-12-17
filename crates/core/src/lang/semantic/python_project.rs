@@ -584,7 +584,7 @@ fn apply_pending_site(
                 }
                 _ => return,
             };
-            // Remove the provisional unresolved `JWS` finding at this call site.
+            // Remove the provisional `unresolved-signature` finding at this call site.
             let mut new_findings = Vec::new();
             for raw in values {
                 let mut loc = site.loc.clone();
@@ -598,7 +598,7 @@ fn apply_pending_site(
             }
             if !new_findings.is_empty() {
                 if let Some(pos) = findings.iter().position(|f| {
-                    f.name == "JWS"
+                    f.name == format!("{}signature", crate::finding::UNRESOLVED_PREFIX)
                         && f.location.path == site.loc.path
                         && f.location.line == site.loc.line
                         && f.location.offset == site.loc.offset

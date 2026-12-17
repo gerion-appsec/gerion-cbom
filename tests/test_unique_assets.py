@@ -59,7 +59,8 @@ def test_generated_key_pair_is_one_algorithm_and_one_key(
     body = f"""KeyPairGenerator generator = KeyPairGenerator.getInstance("{algorithm}");
 generator.initialize({bits});
 KeyPair pair = generator.generateKeyPair();"""
-    assert assets(tmp_path, JAVA.format(body=body)) == [("algorithm", name), ("key", name)]
+    # A key names its type, so that it is not the algorithm's name again.
+    assert assets(tmp_path, JAVA.format(body=body)) == [("algorithm", name), ("key", f"{name}-key")]
 
 
 def test_kotlin_generated_key_pair_is_one_algorithm_and_one_key(tmp_path: Path) -> None:
@@ -67,7 +68,7 @@ def test_kotlin_generated_key_pair_is_one_algorithm_and_one_key(tmp_path: Path) 
 generator.initialize(3072)
 val pair: KeyPair = generator.generateKeyPair()"""
     found = assets(tmp_path, KOTLIN.format(body=body), "Sample.kt")
-    assert found == [("algorithm", "RSA-3072"), ("key", "RSA-3072")]
+    assert found == [("algorithm", "RSA-3072"), ("key", "RSA-3072-key")]
 
 
 def test_curve_belongs_to_every_use_of_the_generator(tmp_path: Path) -> None:
@@ -84,7 +85,7 @@ def test_declared_key_is_the_generated_key(tmp_path: Path, declared: str) -> Non
 generator.init(256);
 {declared} key = generator.generateKey();"""
     found = assets(tmp_path, JAVA.format(body=body))
-    assert found == [("algorithm", "AES-256"), ("secret-key", "AES-256")]
+    assert found == [("algorithm", "AES-256"), ("secret-key", "AES-256-secret-key")]
 
 
 def test_private_half_of_a_pair_keeps_its_type_and_size(tmp_path: Path) -> None:
@@ -92,7 +93,11 @@ def test_private_half_of_a_pair_keeps_its_type_and_size(tmp_path: Path) -> None:
 generator.initialize(2048);
 PrivateKey key = generator.generateKeyPair().getPrivate();"""
     found = assets(tmp_path, JAVA.format(body=body))
-    assert found == [("algorithm", "RSA-2048"), ("key", "RSA-2048"), ("private-key", "RSA-2048")]
+    assert found == [
+        ("algorithm", "RSA-2048"),
+        ("key", "RSA-2048-key"),
+        ("private-key", "RSA-2048-private-key"),
+    ]
 
 
 def test_mac_key_does_not_repeat_the_digest_size(tmp_path: Path) -> None:
@@ -100,7 +105,7 @@ def test_mac_key_does_not_repeat_the_digest_size(tmp_path: Path) -> None:
 generator.init(256);
 generator.generateKey();"""
     found = assets(tmp_path, JAVA.format(body=body))
-    assert found == [("algorithm", "HMAC-SHA-256"), ("secret-key", "HMAC-SHA-256")]
+    assert found == [("algorithm", "HMAC-SHA-256"), ("secret-key", "HMAC-SHA-256-secret-key")]
 
 
 AES_KEYS = """KeyGenerator generator = KeyGenerator.getInstance("AES");

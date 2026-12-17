@@ -4,6 +4,32 @@ Changes that a user can notice. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-17
+
+### Changed
+
+- **Breaking:** asset names follow the CycloneDX cryptography registry more closely and no two components share one, as the entries below describe. An algorithm's `bom-ref` changes with its name, so comparing a new CBOM with an older one shows these algorithms as replaced.
+- A key's name always states its type: `RSA-2048-private-key`, `RSA-2048-public-key`, `AES-256-secret-key`. A key of known size was named like its algorithm (`RSA-2048`), so a private key, a public key and the algorithm could share one name.
+- Names use the spelling of the CycloneDX cryptography registry: `ChaCha20`, `Poly1305`, `Blowfish`, `Twofish`, `BLAKE2b-256`, `Whirlpool`, `ElGamal`, `x25519`, `x448`. RSASSA-PSS without a digest is `RSA-PSS`.
+- A pyjwt call whose algorithm is chosen at runtime gives `unresolved-signature`, like every other unresolved choice, instead of `JWS`.
+- No two components share a name. A block cipher's name carries its mode, and its padding where the CycloneDX registry has room for one: `3DES-CBC`, `3DES-CTR`, `AES-256-CBC-PKCS5`, `AES-CBC-NoPadding`. Fernet's cipher is `AES-128-CBC-PKCS7`.
+- RSA encryption with PKCS #1 v1.5 padding is `RSA-PKCS1-1.5`, the registry name, from JCA strings, Bouncy Castle, Spring Security, pyca, PyCryptodome and JOSE alike.
+- JCA and X.509 ECDSA signatures name the digest only: `SHA256withECDSA` is `ECDSA-SHA-256`, with the curve added when the key gives it. They were reported on a guessed curve, `ECDSA-P-256-SHA-256`, whatever the key.
+- JCA signature names use the registry spelling: `SHA3-256withECDSA` is `ECDSA-SHA3-256`, `SHA1withDSA` is `DSA-SHA-1`.
+- `check` classifies `ML-KEM` and `ML-DSA` without a parameter set as quantum-safe, except with `--profile cnsa-2.0`, and `PBEWithMD5AndDES` and the other JCA password-based schemes with DES, RC2, RC4, MD2 or MD5 as weak.
+
+### Fixed
+
+- The SSH hybrid key exchanges `mlkem768x25519-sha256`, `mlkem768nistp256-sha256` and `mlkem1024nistp384-sha384` are reported as hybrids, `X25519MLKEM768`, `SecP256r1MLKEM768` and `SecP384r1MLKEM1024`. The first was reported as ML-KEM-768 alone, and the other two were missing. `curve448-sha512` and the Diffie-Hellman groups 15 and 17 are recognised.
+- `XDH`, the JCA name of X25519 and X448 key agreement, and `ECMQV` are classical key agreement, and `check` reports them as quantum-vulnerable instead of unknown.
+- A cipher that `Cipher(algorithms.AES(key), modes.CBC(iv))` or a Bouncy Castle wrapper (`new CBCBlockCipher(new AESEngine())`) takes is reported once, with its mode. The CTR, OFB and CFB wrappers of Bouncy Castle are recognised.
+- pyca `private_key.sign(data, ec.ECDSA(hashes.SHA256()))` is one signature with its digest and the key's curve, `ECDSA-P-384-SHA-256`.
+- A project's own class named like a JOSE algorithm enum (`KeyAlgorithm.EC_BC`) reports nothing; only JJWT's and Spring Security's are read.
+- JCA names that were unknown or misread: `HSS/LMS`, `SHA256withECDSAinP1363Format`, `SHA512/256withRSA`, `SHA256withRSA/PSS`, `HmacSHA512/256`, `AESCMAC`, `HmacRIPEMD160`, `HmacPBESHA256`, `BLAKE2B-256`, `GOST3411`, `SipHash`, `ECDHC`, `SunTls12Prf`.
+- SHA-512/256 from `hashes.SHA512_256()` and `hashlib.new("sha512_256")`; the second was not reported at all.
+- AES with a key size and no mode, or a mode without a NIST OID such as CTR, has the AES OID. It had the OID of AES-CBC with that key size.
+- `ECDH` without a curve no longer states a 256-bit size, and ChaCha20 and Poly1305 on their own no longer carry the OID of ChaCha20-Poly1305.
+
 ## [0.7.0] - 2026-12-17
 
 ### Changed

@@ -21,6 +21,14 @@ test_classification if {
 		["RSA-2048", "pke", "1.2.840.113549.1.1.1", "quantum-vulnerable"],
 		["x25519-key-agreement", "key-agree", "1.3.101.110", "quantum-vulnerable"],
 		["SHA3-256", "hash", "2.16.840.1.101.3.4.2.8", "na"],
+		# The JCA names of X25519/X448 and ECMQV key agreement are classical.
+		["XDH", "key-agree", "", "quantum-vulnerable"],
+		["ECMQV", "key-agree", "1.3.132.1.15", "quantum-vulnerable"],
+		# Every ML-KEM and ML-DSA parameter set is quantum-safe, so the family name is too.
+		["ML-KEM", "kem", "", "quantum-safe"],
+		["ML-DSA", "signature", "", "quantum-safe"],
+		# The JDK spells the stateful hash-based signature with a slash.
+		["HSS/LMS", "signature", "", "quantum-safe"],
 	]
 	every row in cases {
 		c := {
@@ -745,4 +753,32 @@ test_dtls_1_0_and_sslv2_hello_are_weak if {
 	]}
 	verdicts := policies.quantum_safe.verdicts with input as bom
 	{v["bom-ref"] | some v in verdicts} == {"dtls10", "dtls10-16", "hello"}
+}
+
+test_weak_password_based_encryption if {
+	cases := [
+		["PBEWithMD5AndDES", "weak"],
+		["PBEWithSHA1AndRC2_40", "weak"],
+		["PBEWithSHA1AndDESede", "weak"],
+		["PBEWithHmacSHA256AndAES_256", "na"],
+	]
+	every row in cases {
+		c := {
+			"type": "cryptographic-asset", "bom-ref": "x", "name": row[0],
+			"cryptoProperties": {"assetType": "algorithm", "algorithmProperties": {"primitive": "block-cipher"}},
+		}
+		verdicts := policies.quantum_safe.verdicts with input as {"components": [c]}
+		some v in verdicts
+		v.result == row[1]
+	}
+}
+
+test_cnsa_needs_the_ml_kem_parameter_set if {
+	c := {
+		"type": "cryptographic-asset", "bom-ref": "x", "name": "ML-KEM",
+		"cryptoProperties": {"assetType": "algorithm", "algorithmProperties": {"primitive": "kem"}},
+	}
+	verdicts := policies.quantum_safe.verdicts with input as {"components": [c], "profile": "cnsa-2.0"}
+	some v in verdicts
+	v.result != "quantum-safe"
 }

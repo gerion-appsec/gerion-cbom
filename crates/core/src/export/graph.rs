@@ -35,6 +35,8 @@ struct MergedAlgo {
     properties: CryptoProperties,
     entries: Vec<(Occurrence, String)>,
     providers: BTreeSet<String>,
+    /// The paddings that the occurrences state; the component states one only if they agree.
+    paddings: BTreeSet<String>,
 }
 
 #[derive(Debug)]
@@ -216,6 +218,7 @@ pub(super) fn build_assets_and_graph(
                 properties: algo_occ.finding.properties.clone().unwrap(),
                 entries: Vec::new(),
                 providers: BTreeSet::new(),
+                paddings: BTreeSet::new(),
             });
         if entry.properties.oid.is_none()
             && let Some(oid) = algo_occ
@@ -237,8 +240,8 @@ pub(super) fn build_assets_and_graph(
             if target.mode.is_none() {
                 target.mode.clone_from(&source.mode);
             }
-            if target.padding.is_none() {
-                target.padding.clone_from(&source.padding);
+            if let Some(padding) = &source.padding {
+                entry.paddings.insert(padding.clone());
             }
             if source.observed_functions && !target.observed_functions {
                 target.crypto_functions.clear();
@@ -280,6 +283,11 @@ pub(super) fn build_assets_and_graph(
     let mut lib_provides: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     for (base_ref, identity, mut merged) in algo_items {
         let bom_ref = assign_unique_ref(base_ref, &mut used_refs);
+        if let Some(algo) = merged.properties.algorithm_properties.as_mut() {
+            algo.padding = (merged.paddings.len() == 1)
+                .then(|| merged.paddings.pop_first())
+                .flatten();
+        }
         sort_entries(&mut merged.entries);
         let description = merged.entries.first().map(|(_, d)| d.clone());
         let occurrences = merged.entries.into_iter().map(|(o, _)| o).collect();

@@ -7,6 +7,7 @@
 //! Handlers extend the Java call analysis in `jca`; pending calls whose algorithm is a
 //! constant elsewhere are resolved by `project`.
 
+use super::project::is_config_enum_class;
 use super::{CallSite, JvmAnalysis, JvmSyntax};
 use crate::catalog::lookup_algorithm;
 use crate::ecosystem::maven;
@@ -524,6 +525,12 @@ impl<S: JvmSyntax> JvmAnalysis<'_, S> {
     ) -> Option<Value> {
         let short_class = path.rsplit('.').next().unwrap_or(path);
         let field_node = S::field_access(n).and_then(|a| a.field).unwrap_or(n);
+        // The syntactic pass matches these classes by their bare name; a project's own class of
+        // the same name (`com.example.KeyAlgorithm.EC_BC`) is not the library's.
+        if is_config_enum_class(short_class) && !self.is_jose_enum_owner(path) {
+            self.replace(field_node);
+            return None;
+        }
 
         // 1a. JJWT 0.12+: Jwts.SIG.*, Jwts.KEY.*, Jwts.ENC.*
         let is_jjwt_sig = path == "Jwts.SIG"
