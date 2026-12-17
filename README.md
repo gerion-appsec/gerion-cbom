@@ -1,8 +1,8 @@
 # gerion-cbom
 
 [![Tests](https://github.com/gerion-appsec/gerion-cbom/actions/workflows/test.yml/badge.svg?branch=develop)](https://github.com/gerion-appsec/gerion-cbom/actions/workflows/test.yml)
-[![PyPI](https://img.shields.io/pypi/v/gerion-cbom)](https://pypi.org/project/gerion-cbom/)
-[![Python](https://img.shields.io/pypi/pyversions/gerion-cbom)](https://pypi.org/project/gerion-cbom/)
+[![PyPI](https://img.shields.io/pypi/v/gerion-cbom?label=PyPI)](https://pypi.org/project/gerion-cbom/)
+[![Python](https://img.shields.io/pypi/pyversions/gerion-cbom?label=Python)](https://pypi.org/project/gerion-cbom/)
 [![CycloneDX](https://img.shields.io/badge/CycloneDX-1.6%20%7C%201.7-blue)](https://cyclonedx.org/specification/overview/)
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](https://github.com/gerion-appsec/gerion-cbom/blob/develop/LICENSE)
 
