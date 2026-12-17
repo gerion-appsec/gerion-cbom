@@ -1,0 +1,41 @@
+# Python crypto detection patterns.
+# Simple pattern groups are configured here; argument-dependent APIs are resolved in lang/semantic/.
+
+[[module_calls]]
+# pyca/cryptography: hashes.SHA256(), hashes.MD5(), etc.
+modules = ["hashes"]
+classes = ["SHA256", "SHA384", "SHA512", "SHA1", "MD5", "Blake2b", "Blake2s", "SM3"]
+
+[[module_calls]]
+# pyca/cryptography: algorithms.AES(key), algorithms.ChaCha20(key, nonce)
+modules = ["algorithms"]
+classes = ["AES", "Camellia", "ChaCha20", "TripleDES", "CAST5", "SEED", "Blowfish", "ARC4", "IDEA"]
+
+[[module_factory]]
+# hashlib factory: hashlib.new("sha256")
+modules = ["hashlib"]
+method = "new"
+
+[[module_direct]]
+# hashlib direct: hashlib.sha256(), hashlib.md5()
+modules = ["hashlib"]
+methods = [
+  "md5", "sha1", "sha224", "sha256", "sha384", "sha512",
+  "blake2b", "blake2s",
+  "sha3_224", "sha3_256", "sha3_384", "sha3_512",
+  "shake_128", "shake_256",
+]
+
+[[key_generation]]
+# pyca/cryptography asymmetric key generation
+modules = ["rsa", "dsa", "ec", "ed25519", "x25519", "dh"]
+methods = ["generate_private_key", "generate"]
+
+[[randomness]]
+# Cryptographic entropy sources: secrets/os. Non-cryptographic `random.*` is not reported.
+modules = ["secrets"]
+methods = ["choice", "token_bytes", "token_hex", "token_urlsafe"]
+
+[[randomness]]
+modules = ["os"]
+methods = ["urandom"]

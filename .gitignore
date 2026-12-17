@@ -1,0 +1,56 @@
+# Benchmarks output and cloned repos
+benchmarks/results/
+benchmarks/repos/
+
+# Rust
+target/
+**/*.rs.bk
+
+# Python
+.pytest_cache/
+__pycache__/
+*.py[cod]
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual Environments
+venv/
+env/
+.env
+.venv
+.venv/
+
+# IDEs
+.idea/
+.vscode/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Ruff
+.ruff_cache/
+
+# Viewer: dependencies are installed from package-lock.json; the built
+# single-file viewer is committed so the Python package can serve it.
+node_modules/
+!viewer/dist/
+
+# Local scratch space
+.scratch/

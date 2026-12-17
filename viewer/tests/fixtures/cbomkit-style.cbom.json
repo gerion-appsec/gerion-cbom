@@ -1,0 +1,125 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:5f0c9a3e-2d43-4b7a-9d61-0b8f2b9c1e11",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-11-30T12:00:00Z",
+    "tools": {
+      "services": [
+        {
+          "provider": { "name": "Example" },
+          "name": "Synthetic CBOMkit-style output",
+          "version": "1.0.0"
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "name": "AES128-GCM",
+      "type": "cryptographic-asset",
+      "bom-ref": "6c2f6f0e-8a4d-4c55-9d0b-1f2a3b4c5d01",
+      "evidence": {
+        "occurrences": [
+          { "location": "src/main/java/com/example/Crypto.java", "line": 21, "offset": 34, "additionalContext": "javax.crypto.Cipher#getInstance(Ljava/lang/String;)" }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "oid": "2.16.840.1.101.3.4.1",
+        "algorithmProperties": { "primitive": "ae", "parameterSetIdentifier": "128", "mode": "gcm", "cryptoFunctions": ["encrypt"] }
+      }
+    },
+    {
+      "name": "AES128-GCM",
+      "type": "cryptographic-asset",
+      "bom-ref": "6c2f6f0e-8a4d-4c55-9d0b-1f2a3b4c5d02",
+      "evidence": {
+        "occurrences": [
+          { "location": "src/main/java/com/example/Crypto.java", "line": 48, "offset": 34, "additionalContext": "javax.crypto.Cipher#getInstance(Ljava/lang/String;)" }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "oid": "2.16.840.1.101.3.4.1",
+        "algorithmProperties": { "primitive": "ae", "parameterSetIdentifier": "128", "mode": "gcm", "cryptoFunctions": ["decrypt"] }
+      }
+    },
+    {
+      "name": "RSA-2048",
+      "type": "cryptographic-asset",
+      "bom-ref": "6c2f6f0e-8a4d-4c55-9d0b-1f2a3b4c5d03",
+      "evidence": {
+        "occurrences": [
+          { "location": "src/main/java/com/example/Keys.java", "line": 12, "offset": 20, "additionalContext": "java.security.KeyPairGenerator#getInstance" }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "oid": "1.2.840.113549.1.1.1",
+        "algorithmProperties": { "primitive": "pke", "parameterSetIdentifier": "2048", "cryptoFunctions": ["keygen"] }
+      }
+    },
+    {
+      "name": "RSA-2048",
+      "type": "cryptographic-asset",
+      "bom-ref": "6c2f6f0e-8a4d-4c55-9d0b-1f2a3b4c5d04",
+      "evidence": {
+        "occurrences": [
+          { "location": "src/main/java/com/example/Keys.java", "line": 13, "offset": 8, "additionalContext": "java.security.KeyPairGenerator#initialize" }
+        ]
+      },
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": { "type": "private-key", "size": 2048, "algorithmRef": "6c2f6f0e-8a4d-4c55-9d0b-1f2a3b4c5d03" }
+      }
+    },
+    {
+      "name": "TLSv1.3",
+      "type": "cryptographic-asset",
+      "bom-ref": "6c2f6f0e-8a4d-4c55-9d0b-1f2a3b4c5d05",
+      "evidence": {
+        "occurrences": [{ "location": "src/main/java/com/example/Net.java", "line": 30 }]
+      },
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cipherSuites": [{ "name": "TLS_AES_128_GCM_SHA256", "algorithms": ["6c2f6f0e-8a4d-4c55-9d0b-1f2a3b4c5d01"] }]
+        }
+      }
+    },
+    {
+      "name": "SHA256withECDSA",
+      "type": "cryptographic-asset",
+      "evidence": {
+        "occurrences": [{ "location": "src/main/java/com/example/Sign.java", "line": 9, "offset": 16 }]
+      },
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "oid": "1.2.840.10045.4.3.2",
+        "algorithmProperties": { "primitive": "signature", "cryptoFunctions": ["sign"] }
+      }
+    },
+    {
+      "name": "bouncycastle",
+      "type": "library",
+      "bom-ref": "pkg:maven/org.bouncycastle/bcprov-jdk18on@1.78",
+      "purl": "pkg:maven/org.bouncycastle/bcprov-jdk18on@1.78",
+      "components": [
+        {
+          "name": "ML-KEM-768",
+          "type": "cryptographic-asset",
+          "bom-ref": "6c2f6f0e-8a4d-4c55-9d0b-1f2a3b4c5d07",
+          "cryptoProperties": {
+            "assetType": "algorithm",
+            "oid": "2.16.840.1.101.3.4.4.2",
+            "algorithmProperties": { "primitive": "kem", "cryptoFunctions": ["encapsulate", "decapsulate"] }
+          }
+        }
+      ]
+    }
+  ]
+}

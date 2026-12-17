@@ -1,0 +1,50 @@
+# Java crypto detection patterns.
+# Simple pattern groups are configured here; argument-dependent APIs are resolved in lang/jvm/ and lang/semantic/.
+
+[[factory_methods]]
+# JCA/JCE: Class.getInstance("AlgoName")
+classes = [
+  "MessageDigest", "Signature", "Cipher", "Mac", "NullCipher",
+  "KeyPairGenerator", "KeyGenerator", "SecretKeyFactory", "KeyFactory",
+  "AlgorithmParameterGenerator", "KeyStore", "KeyAgreement", "SecureRandom",
+]
+method = "getInstance"
+
+[[constructors]]
+# Material specs and BouncyCastle engines: new ClassName(...)
+classes = [
+  "SecretKeySpec", "PKCS8EncodedKeySpec", "X509EncodedKeySpec",
+  "IvParameterSpec", "GCMParameterSpec", "PBEKeySpec",
+  "DESKeySpec", "DESedeKeySpec",
+  # Bouncy Castle
+  "SHA256Digest", "SHA384Digest", "SHA512Digest", "SHA1Digest", "MD5Digest",
+  "AESEngine", "RSAEngine", "RSABlindedEngine", "RSACoreEngine",
+  "ECDSASigner", "ECDSABCSigner",
+  # Spring Security
+  "BCryptPasswordEncoder",
+]
+
+[[type_declarations]]
+# Semantic key/cert type usage: ClassName var = ...
+classes = [
+  "Key", "PrivateKey", "PublicKey", "SecretKey", "KeyPair",
+  "Certificate", "X509Certificate",
+]
+
+[[enum_constants]]
+# Enum-style algo selection: EnumClass.CONSTANT
+# jjwt — covers both the public API and internal impl classes
+classes = [
+  "SignatureAlgorithm", "MacAlgorithm", "KeyAlgorithm",
+  "RsaSignatureAlgorithm", "EcSignatureAlgorithm", "DefaultMacAlgorithm",
+]
+
+[[protocol_factories]]
+# TLS protocol selection: SSLContext.getInstance("TLSv1.3")
+classes = ["SSLContext", "SSLEngine"]
+method = "getInstance"
+
+[[randomness_constructors]]
+# Cryptographic entropy source instantiation: new SecureRandom().
+# Non-cryptographic generators (java.util.Random, ThreadLocalRandom) are not reported.
+classes = ["SecureRandom"]

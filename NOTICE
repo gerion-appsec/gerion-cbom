@@ -1,0 +1,34 @@
+gerion-cbom
+Copyright (C) 2026 Elihú Salcedo
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU Affero General Public License as published by the Free
+Software Foundation, either version 3 of the License, or (at your option) any
+later version. See LICENSE.
+
+This product includes or links the following third-party components. Each
+keeps its own licence; the full dependency list is in Cargo.lock,
+pyproject.toml and viewer/package-lock.json.
+
+Scanner (Rust)
+  tree-sitter, tree-sitter-java, tree-sitter-python    MIT
+  Kotlin grammar: fwcd/tree-sitter-kotlin (commit d6af96d), MIT,
+    Copyright (c) 2019 fwcd, linked as the crates.io package
+    tree-sitter-kotlin-codanna 0.4.0
+  PyO3, rayon and the other Rust crates in Cargo.lock    MIT, Apache-2.0 or similar permissive licences
+
+Policy check
+  Open Policy Agent (policy compiled to WebAssembly)    Apache-2.0
+  wasmtime (Python runtime for the compiled policy)     Apache-2.0 WITH LLVM-exception
+
+Offline viewer (bundled into gerion-cbom-viewer.html)
+  @open-policy-agent/opa-wasm                           Apache-2.0
+  Chart.js                                              MIT
+  Cytoscape.js, cytoscape-fcose, cose-base, layout-base MIT
+  Tailwind CSS, daisyUI                                 MIT
+  Heroicons v1 (icons)                                  MIT
+  Inter and Montserrat fonts (Fontsource)               SIL Open Font License 1.1
+
+Standards
+  CycloneDX specification and JSON schemas, used to validate output and not
+  distributed with this program                         Apache-2.0

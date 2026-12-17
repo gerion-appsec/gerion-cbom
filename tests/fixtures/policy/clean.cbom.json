@@ -1,0 +1,21 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 1,
+  "components": [
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/ml-kem-1024@2.16.840.1.101.3.4.4.3",
+      "name": "ML-KEM-1024",
+      "cryptoProperties": { "assetType": "algorithm", "oid": "2.16.840.1.101.3.4.4.3", "algorithmProperties": { "primitive": "kem" } },
+      "evidence": { "occurrences": [{ "location": "app.py", "line": 2 }] }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/sha3-256@2.16.840.1.101.3.4.2.8",
+      "name": "SHA3-256",
+      "cryptoProperties": { "assetType": "algorithm", "oid": "2.16.840.1.101.3.4.2.8", "algorithmProperties": { "primitive": "hash" } },
+      "evidence": { "occurrences": [{ "location": "app.py", "line": 5 }] }
+    }
+  ]
+}

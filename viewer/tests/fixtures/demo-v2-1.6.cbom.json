@@ -1,0 +1,412 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:b3422735-38ef-5657-8999-8012065613ef",
+  "version": 1,
+  "metadata": {
+    "timestamp": "1970-01-01T00:00:00Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "gerion-cbom",
+          "version": "0.3.0",
+          "purl": "pkg:pypi/gerion-cbom@0.3.0",
+          "supplier": {
+            "name": "Gerion"
+          }
+        }
+      ]
+    },
+    "component": {
+      "bom-ref": "app:demo",
+      "type": "application",
+      "name": "demo"
+    },
+    "properties": [
+      {
+        "name": "gerion:cbom:files-scanned",
+        "value": "2"
+      },
+      {
+        "name": "gerion:cbom:files-failed",
+        "value": "0"
+      },
+      {
+        "name": "gerion:cbom:walk-errors",
+        "value": "0"
+      }
+    ]
+  },
+  "components": [
+    {
+      "bom-ref": "crypto/algorithm/aes-gcm@2.16.840.1.101.3.4.1",
+      "type": "cryptographic-asset",
+      "name": "AES-GCM",
+      "description": "Detected use of Cipher.getInstance",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "oid": "2.16.840.1.101.3.4.1",
+        "algorithmProperties": {
+          "primitive": "ae",
+          "cryptoFunctions": [
+            "decrypt",
+            "encrypt"
+          ],
+          "mode": "gcm",
+          "padding": "raw"
+        }
+      },
+      "evidence": {
+        "identity": [
+          {
+            "field": "name",
+            "confidence": 1.0,
+            "methods": [
+              {
+                "technique": "source-code-analysis",
+                "confidence": 1.0
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "location": "src/main/java/demo/Tokens.java",
+            "line": 13,
+            "offset": 34,
+            "symbol": "Cipher.getInstance",
+            "additionalContext": "\"AES/GCM/NoPadding\""
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/algorithm/ec@1.2.840.10045.2.1",
+      "type": "cryptographic-asset",
+      "name": "EC",
+      "description": "Detected use of KeyPairGenerator.getInstance",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "oid": "1.2.840.10045.2.1",
+        "algorithmProperties": {
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "pke",
+          "cryptoFunctions": [
+            "keygen"
+          ]
+        }
+      },
+      "evidence": {
+        "identity": [
+          {
+            "field": "name",
+            "confidence": 1.0,
+            "methods": [
+              {
+                "technique": "source-code-analysis",
+                "confidence": 1.0
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "location": "src/main/java/demo/Tokens.java",
+            "line": 17,
+            "offset": 66,
+            "symbol": "KeyPairGenerator.getInstance",
+            "additionalContext": "\"EC\""
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/algorithm/ml-kem-768@2.16.840.1.101.3.4.4.2",
+      "type": "cryptographic-asset",
+      "name": "ML-KEM-768",
+      "description": "Detected use of KeyPairGenerator.getInstance",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "oid": "2.16.840.1.101.3.4.4.2",
+        "algorithmProperties": {
+          "nistQuantumSecurityLevel": 3,
+          "primitive": "kem",
+          "parameterSetIdentifier": "768",
+          "cryptoFunctions": [
+            "keygen"
+          ]
+        }
+      },
+      "evidence": {
+        "identity": [
+          {
+            "field": "name",
+            "confidence": 1.0,
+            "methods": [
+              {
+                "technique": "source-code-analysis",
+                "confidence": 1.0
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "location": "src/main/java/demo/Tokens.java",
+            "line": 23,
+            "offset": 44,
+            "symbol": "KeyPairGenerator.getInstance",
+            "additionalContext": "\"ML-KEM-768\""
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/algorithm/rsa-3072@1.2.840.113549.1.1.1",
+      "type": "cryptographic-asset",
+      "name": "RSA-3072",
+      "description": "Detected use of rsa.generate_private_key",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "oid": "1.2.840.113549.1.1.1",
+        "algorithmProperties": {
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "pke",
+          "parameterSetIdentifier": "3072",
+          "cryptoFunctions": [
+            "keygen"
+          ]
+        }
+      },
+      "evidence": {
+        "identity": [
+          {
+            "field": "name",
+            "confidence": 1.0,
+            "methods": [
+              {
+                "technique": "source-code-analysis",
+                "confidence": 1.0
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "location": "app/crypto_utils.py",
+            "line": 15,
+            "offset": 11,
+            "symbol": "rsa.generate_private_key",
+            "additionalContext": "rsa.generate_private_key"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/algorithm/sha-256@2.16.840.1.101.3.4.2.1",
+      "type": "cryptographic-asset",
+      "name": "SHA-256",
+      "description": "Detected use of hashlib.sha256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "oid": "2.16.840.1.101.3.4.2.1",
+        "algorithmProperties": {
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 2,
+          "primitive": "hash",
+          "parameterSetIdentifier": "256",
+          "cryptoFunctions": [
+            "digest"
+          ]
+        }
+      },
+      "evidence": {
+        "identity": [
+          {
+            "field": "name",
+            "confidence": 1.0,
+            "methods": [
+              {
+                "technique": "source-code-analysis",
+                "confidence": 1.0
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "location": "app/crypto_utils.py",
+            "line": 7,
+            "offset": 11,
+            "symbol": "hashlib.sha256",
+            "additionalContext": "hashlib.sha256"
+          },
+          {
+            "location": "app/crypto_utils.py",
+            "line": 11,
+            "offset": 11,
+            "symbol": "hashlib.sha256",
+            "additionalContext": "hashlib.sha256"
+          },
+          {
+            "location": "src/main/java/demo/Tokens.java",
+            "line": 9,
+            "offset": 41,
+            "symbol": "MessageDigest.getInstance",
+            "additionalContext": "\"SHA-256\""
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/private-key/rsa-3072",
+      "type": "cryptographic-asset",
+      "name": "RSA-3072",
+      "description": "Detected use of rsa.generate_private_key",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "private-key",
+          "algorithmRef": "crypto/algorithm/rsa-3072@1.2.840.113549.1.1.1",
+          "size": 3072
+        }
+      },
+      "evidence": {
+        "identity": [
+          {
+            "field": "name",
+            "confidence": 1.0,
+            "methods": [
+              {
+                "technique": "source-code-analysis",
+                "confidence": 1.0
+              }
+            ]
+          }
+        ],
+        "occurrences": [
+          {
+            "location": "app/crypto_utils.py",
+            "line": 15,
+            "offset": 11,
+            "symbol": "rsa.generate_private_key",
+            "additionalContext": "rsa.generate_private_key"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:maven/java/jce",
+      "type": "library",
+      "name": "Java Cryptography Extension (JCE)",
+      "purl": "pkg:maven/java/jce",
+      "description": "Detected library import: java.security.KeyPairGenerator",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/main/java/demo/Tokens.java",
+            "line": 3,
+            "offset": 7,
+            "symbol": "java.security.KeyPairGenerator",
+            "additionalContext": "java.security.KeyPairGenerator"
+          },
+          {
+            "location": "src/main/java/demo/Tokens.java",
+            "line": 4,
+            "offset": 7,
+            "symbol": "java.security.MessageDigest",
+            "additionalContext": "java.security.MessageDigest"
+          },
+          {
+            "location": "src/main/java/demo/Tokens.java",
+            "line": 5,
+            "offset": 7,
+            "symbol": "javax.crypto.Cipher",
+            "additionalContext": "javax.crypto.Cipher"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:pypi/cryptography",
+      "type": "library",
+      "name": "pyca/cryptography",
+      "purl": "pkg:pypi/cryptography",
+      "description": "Detected library import: cryptography.hazmat.primitives.asymmetric",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "app/crypto_utils.py",
+            "line": 3,
+            "offset": 5,
+            "symbol": "cryptography.hazmat.primitives.asymmetric",
+            "additionalContext": "cryptography.hazmat.primitives.asymmetric"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:pypi/python",
+      "type": "library",
+      "name": "Python Standard Library",
+      "purl": "pkg:pypi/python",
+      "description": "Detected library import: hashlib",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "app/crypto_utils.py",
+            "line": 1,
+            "offset": 7,
+            "symbol": "hashlib",
+            "additionalContext": "hashlib"
+          }
+        ]
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "app:demo",
+      "dependsOn": [
+        "crypto/algorithm/aes-gcm@2.16.840.1.101.3.4.1",
+        "crypto/algorithm/ec@1.2.840.10045.2.1",
+        "crypto/algorithm/ml-kem-768@2.16.840.1.101.3.4.4.2",
+        "crypto/algorithm/rsa-3072@1.2.840.113549.1.1.1",
+        "crypto/algorithm/sha-256@2.16.840.1.101.3.4.2.1",
+        "crypto/private-key/rsa-3072",
+        "pkg:maven/java/jce",
+        "pkg:pypi/cryptography",
+        "pkg:pypi/python"
+      ]
+    },
+    {
+      "ref": "crypto/private-key/rsa-3072",
+      "dependsOn": [
+        "crypto/algorithm/rsa-3072@1.2.840.113549.1.1.1"
+      ]
+    },
+    {
+      "ref": "pkg:maven/java/jce",
+      "provides": [
+        "crypto/algorithm/aes-gcm@2.16.840.1.101.3.4.1",
+        "crypto/algorithm/ec@1.2.840.10045.2.1",
+        "crypto/algorithm/ml-kem-768@2.16.840.1.101.3.4.4.2",
+        "crypto/algorithm/sha-256@2.16.840.1.101.3.4.2.1"
+      ]
+    },
+    {
+      "ref": "pkg:pypi/cryptography",
+      "provides": [
+        "crypto/algorithm/rsa-3072@1.2.840.113549.1.1.1"
+      ]
+    },
+    {
+      "ref": "pkg:pypi/python",
+      "provides": [
+        "crypto/algorithm/sha-256@2.16.840.1.101.3.4.2.1"
+      ]
+    }
+  ]
+}

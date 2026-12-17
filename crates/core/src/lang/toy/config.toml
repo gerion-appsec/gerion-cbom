@@ -1,0 +1,12 @@
+# Detection rules of the test-only toy language. Two of its three rules; the third, the
+# import rule, is a library rule of the toy ecosystem (`ToyEcosystem` in `mod.rs`).
+
+# `new ToySha256()` is a SHA-256 digest.
+[[constructors]]
+type = "ToySha256"
+algorithm = "SHA-256"
+
+# `ToyCrypto.getInstance("AES")`, or with a `static final String` constant of any toy file.
+[[factories]]
+receiver = "ToyCrypto"
+method = "getInstance"

@@ -1,0 +1,83 @@
+[build-system]
+requires = ["maturin==1.16.0"]
+build-backend = "maturin"
+
+[project]
+name = "gerion-cbom"
+dynamic = ["version"]
+description = "Find the cryptography in Java, Kotlin and Python code and write a CycloneDX CBOM"
+readme = "README.md"
+authors = [{ name = "Elihú Salcedo" }]
+keywords = ["cbom", "cryptography", "cyclonedx", "post-quantum", "sbom", "security"]
+requires-python = ">=3.12"
+license = "AGPL-3.0-or-later"
+classifiers = [
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Rust",
+    "Programming Language :: Python :: Implementation :: CPython",
+    "Topic :: Security",
+    "Topic :: Software Development :: Quality Assurance",
+]
+dependencies = [
+    "typer>=0.29.3,<1",
+    "rich>=15.0.0,<16",
+    "wasmtime>=51.0.0,<52",
+]
+
+[project.urls]
+Homepage = "https://github.com/gerion-appsec/gerion-cbom"
+Documentation = "https://github.com/gerion-appsec/gerion-cbom/tree/main/docs"
+Changelog = "https://github.com/gerion-appsec/gerion-cbom/blob/main/CHANGELOG.md"
+Issues = "https://github.com/gerion-appsec/gerion-cbom/issues"
+
+[tool.maturin]
+locked = true
+include = [{ path = "rust-toolchain.toml", format = "sdist" }]
+manifest-path = "crates/binding/Cargo.toml"
+module-name = "gerion_cbom._gerion_cbom"
+python-source = "python"
+
+[project.optional-dependencies]
+dev = ["ruff==0.17.7", "mypy==2.5.0", "pytest>=9.2,<10", "cyclonedx-python-lib[json-validation]>=11.14,<12"]
+
+[project.scripts]
+gerion-cbom = "gerion_cbom.cli:app"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+extend-exclude = ["benchmarks/repos", "benchmarks/results", "target"]
+
+[tool.ruff.lint]
+extend-select = ["I", "UP", "B", "SIM", "RUF", "PTH", "ANN", "D", "S", "PL"]
+ignore = ["PLR0913", "PLR0917", "PLR2004", "ANN401"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+# Tests assert, call `git`, `openssl` and `ssh-keygen` to build inputs, and are long on purpose.
+"tests/**" = ["D", "ANN", "S101", "PLR2004", "S603", "S607", "PLR0915"]
+# Scripts run `git` and the build under test.
+"benchmarks/**" = ["D1", "S101", "S603", "S607", "PLR0912"]
+"benchmarks/tests/**" = ["D", "ANN", "S101", "PLR2004", "PLR0915"]
+# Sample sources that the scanner reads as input. They hold deliberately weak crypto, so most
+# rules do not apply.
+"viewer/tests/fixtures/**" = ["B", "SIM", "RUF", "PTH", "ANN", "D", "S", "PL"]
+"tests/fixtures/**" = ["B", "SIM", "RUF", "PTH", "ANN", "D", "S", "PL"]
+"crates/core/tests/fixtures/**" = ["B", "SIM", "RUF", "PTH", "ANN", "D", "S", "PL"]
+
+[tool.uv]
+cache-keys = [
+    { file = "pyproject.toml" },
+    { file = "Cargo.toml" },
+    { file = "Cargo.lock" },
+    { file = "rust-toolchain.toml" },
+    { file = "crates/**/*" },
+    { file = "python/**/*.py" },
+]

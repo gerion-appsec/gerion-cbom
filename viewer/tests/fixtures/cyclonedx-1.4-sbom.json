@@ -1,0 +1,19 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.4",
+  "serialNumber": "urn:uuid:3e671687-395b-41f5-a30f-a58921a69b79",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2024-01-01T00:00:00Z",
+    "tools": [{ "vendor": "Example", "name": "sbom-tool", "version": "2.0" }],
+    "component": { "type": "application", "name": "legacy-app", "version": "1.0.0" }
+  },
+  "components": [
+    { "type": "library", "bom-ref": "pkg:pypi/cryptography@41.0.0", "name": "cryptography", "version": "41.0.0", "purl": "pkg:pypi/cryptography@41.0.0" },
+    { "type": "framework", "bom-ref": "pkg:pypi/django@4.2", "name": "django", "version": "4.2", "purl": "pkg:pypi/django@4.2" },
+    { "type": "file", "name": "settings.py" }
+  ],
+  "dependencies": [
+    { "ref": "pkg:pypi/django@4.2", "dependsOn": ["pkg:pypi/cryptography@41.0.0"] }
+  ]
+}

@@ -1,0 +1,145 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$comment": "Subset of the OASIS SARIF 2.1.0 schema (sarif-schema-2.1.0.json, Errata 01), transcribed offline for the objects gerion-cbom check emits. Property names, required members, enums and minimums follow the standard; members gerion-cbom never writes are omitted, and additionalProperties stays open as in the standard.",
+  "type": "object",
+  "required": ["version", "runs"],
+  "properties": {
+    "$schema": {"type": "string", "format": "uri"},
+    "version": {"enum": ["2.1.0"]},
+    "runs": {"type": ["array", "null"], "minItems": 0, "uniqueItems": false, "items": {"$ref": "#/definitions/run"}}
+  },
+  "definitions": {
+    "run": {
+      "type": "object",
+      "required": ["tool"],
+      "properties": {
+        "tool": {"$ref": "#/definitions/tool"},
+        "results": {"type": ["array", "null"], "minItems": 0, "uniqueItems": false, "items": {"$ref": "#/definitions/result"}},
+        "properties": {"$ref": "#/definitions/propertyBag"}
+      }
+    },
+    "tool": {
+      "type": "object",
+      "required": ["driver"],
+      "properties": {
+        "driver": {"$ref": "#/definitions/toolComponent"},
+        "properties": {"$ref": "#/definitions/propertyBag"}
+      }
+    },
+    "toolComponent": {
+      "type": "object",
+      "required": ["name"],
+      "properties": {
+        "name": {"type": "string"},
+        "version": {"type": "string"},
+        "informationUri": {"type": "string", "format": "uri"},
+        "rules": {"type": "array", "minItems": 0, "uniqueItems": true, "items": {"$ref": "#/definitions/reportingDescriptor"}},
+        "properties": {"$ref": "#/definitions/propertyBag"}
+      }
+    },
+    "reportingDescriptor": {
+      "type": "object",
+      "required": ["id"],
+      "properties": {
+        "id": {"type": "string"},
+        "name": {"type": "string"},
+        "shortDescription": {"$ref": "#/definitions/multiformatMessageString"},
+        "fullDescription": {"$ref": "#/definitions/multiformatMessageString"},
+        "help": {"$ref": "#/definitions/multiformatMessageString"},
+        "helpUri": {"type": "string", "format": "uri"},
+        "defaultConfiguration": {"$ref": "#/definitions/reportingConfiguration"},
+        "properties": {"$ref": "#/definitions/propertyBag"}
+      }
+    },
+    "multiformatMessageString": {
+      "type": "object",
+      "required": ["text"],
+      "properties": {
+        "text": {"type": "string"},
+        "markdown": {"type": "string"},
+        "properties": {"$ref": "#/definitions/propertyBag"}
+      }
+    },
+    "reportingConfiguration": {
+      "type": "object",
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "level": {"enum": ["none", "note", "warning", "error"]},
+        "rank": {"type": "number", "minimum": -1.0, "maximum": 100.0},
+        "properties": {"$ref": "#/definitions/propertyBag"}
+      }
+    },
+    "result": {
+      "type": "object",
+      "required": ["message"],
+      "properties": {
+        "ruleId": {"type": "string"},
+        "ruleIndex": {"type": "integer", "minimum": -1},
+        "kind": {"enum": ["notApplicable", "pass", "fail", "review", "open", "informational"]},
+        "level": {"enum": ["none", "note", "warning", "error"]},
+        "message": {"$ref": "#/definitions/message"},
+        "locations": {"type": "array", "minItems": 0, "uniqueItems": false, "items": {"$ref": "#/definitions/location"}},
+        "partialFingerprints": {"type": "object", "additionalProperties": {"type": "string"}},
+        "properties": {"$ref": "#/definitions/propertyBag"}
+      }
+    },
+    "message": {
+      "type": "object",
+      "anyOf": [{"required": ["text"]}, {"required": ["id"]}],
+      "properties": {
+        "text": {"type": "string"},
+        "markdown": {"type": "string"},
+        "id": {"type": "string"},
+        "arguments": {"type": "array", "minItems": 0, "uniqueItems": false, "items": {"type": "string"}},
+        "properties": {"$ref": "#/definitions/propertyBag"}
+      }
+    },
+    "location": {
+      "type": "object",
+      "properties": {
+        "id": {"type": "integer", "minimum": -1},
+        "physicalLocation": {"$ref": "#/definitions/physicalLocation"},
+        "message": {"$ref": "#/definitions/message"},
+        "properties": {"$ref": "#/definitions/propertyBag"}
+      }
+    },
+    "physicalLocation": {
+      "type": "object",
+      "anyOf": [{"required": ["address"]}, {"required": ["artifactLocation"]}],
+      "properties": {
+        "address": {"type": "object"},
+        "artifactLocation": {"$ref": "#/definitions/artifactLocation"},
+        "region": {"$ref": "#/definitions/region"},
+        "properties": {"$ref": "#/definitions/propertyBag"}
+      }
+    },
+    "artifactLocation": {
+      "type": "object",
+      "properties": {
+        "uri": {"type": "string", "format": "uri-reference"},
+        "uriBaseId": {"type": "string"},
+        "index": {"type": "integer", "minimum": -1},
+        "properties": {"$ref": "#/definitions/propertyBag"}
+      }
+    },
+    "region": {
+      "type": "object",
+      "properties": {
+        "startLine": {"type": "integer", "minimum": 1},
+        "startColumn": {"type": "integer", "minimum": 1},
+        "endLine": {"type": "integer", "minimum": 1},
+        "endColumn": {"type": "integer", "minimum": 1},
+        "charOffset": {"type": "integer", "minimum": -1},
+        "charLength": {"type": "integer", "minimum": 0},
+        "properties": {"$ref": "#/definitions/propertyBag"}
+      }
+    },
+    "propertyBag": {
+      "type": "object",
+      "properties": {
+        "tags": {"type": "array", "minItems": 0, "uniqueItems": true, "items": {"type": "string"}}
+      },
+      "additionalProperties": true
+    }
+  }
+}

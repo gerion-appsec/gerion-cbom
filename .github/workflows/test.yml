@@ -1,0 +1,71 @@
+name: Quality and tests
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  rust-and-policies:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --locked --workspace --all-targets -- -D warnings
+      - run: cargo test --locked --workspace
+      - run: cargo doc --locked --no-deps --workspace
+        env:
+          RUSTDOCFLAGS: "-D warnings"
+      # Every Kotlin grammar crate exports the C symbol `tree_sitter_kotlin`; with two in one
+      # build the linker keeps one silently, so the build must link exactly one.
+      - name: The build links exactly one Kotlin grammar
+        run: |
+          grammars=$(cargo tree --locked --workspace -e normal --prefix none | grep -i kotlin | sort -u)
+          echo "$grammars"
+          test "$(printf '%s\n' "$grammars" | grep -c .)" -eq 1
+      - uses: open-policy-agent/setup-opa@v2.4.0
+        with:
+          version: "1.23.3"
+      - run: opa fmt --fail --diff policies
+      - run: opa check --strict policies
+      - run: opa test policies
+
+  viewer:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: viewer
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: viewer/package-lock.json
+      # check:policy compiles policies/ and compares it with the packaged policy.wasm.
+      - uses: open-policy-agent/setup-opa@v2.4.0
+        with:
+          version: "1.23.3"
+      - run: npm ci
+      - run: npm run check:policy
+      - run: npm run check:build
+      - run: npm run typecheck
+      - run: npm test
+
+  python:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.12", "3.13", "3.14", "3.15"]
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.13.10"
+          python-version: ${{ matrix.python }}
+      - run: uv sync --locked --extra dev --no-editable
+      - run: .venv/bin/ruff check .
+      - run: .venv/bin/ruff format --check .
+      - run: .venv/bin/mypy --strict python/gerion_cbom
+      - run: .venv/bin/python -m pytest tests benchmarks/tests
+      - run: .venv/bin/gerion-cbom --version

@@ -1,0 +1,48 @@
+[workspace]
+members = ["crates/core", "crates/binding"]
+resolver = "3"
+
+[workspace.package]
+version = "0.7.0"
+edition = "2024"
+license = "AGPL-3.0-or-later"
+
+[workspace.lints.rust]
+unreachable_pub = "warn"
+missing_debug_implementations = "warn"
+# Every public item is documented; fails CI through `-D warnings`.
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+# Pedantic lints enabled one by one.
+redundant_closure_for_method_calls = "warn"
+semicolon_if_nothing_returned = "warn"
+needless_raw_string_hashes = "warn"
+explicit_iter_loop = "warn"
+inconsistent_struct_constructor = "warn"
+default_trait_access = "warn"
+if_not_else = "warn"
+doc_markdown = "warn"
+assigning_clones = "warn"
+format_push_string = "warn"
+implicit_clone = "warn"
+needless_pass_by_value = "warn"
+unnecessary_wraps = "warn"
+unused_self = "warn"
+return_self_not_must_use = "warn"
+cast_possible_truncation = "warn"
+cast_possible_wrap = "warn"
+missing_errors_doc = "warn"
+missing_panics_doc = "warn"
+elidable_lifetime_names = "warn"
+items_after_statements = "warn"
+match_same_arms = "warn"
+# Source, manifest and build-file names are compared
+# case-sensitively, as the tools that read them do. Each site carries an `#[expect]` with
+# its reason.
+case_sensitive_file_extension_comparisons = "warn"
+# Deliberately not enabled (pedantic, but noise or debatable):
+#   must_use_candidate    - noise on internal functions
+#   map_unwrap_or         - readability is debatable
+#   module_name_repetitions, similar_names - naming churn without benefit
+#   too_many_lines        - splitting the long functions risks output changes for no gain

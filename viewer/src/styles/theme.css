@@ -1,0 +1,316 @@
+/* The Gerion look for the viewer: design tokens first, then the parts that the
+   views share. Rules for one view, fonts and the asset type palette are in
+   viewer.css. Colours are always read from the tokens, so a theme only has to
+   redefine them. */
+
+/* --- Tokens ---------------------------------------------------------------- */
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "Montserrat", var(--font-sans);
+  --color-gerion-blue: #0088CC;
+  --color-gerion-savings: #00B894;
+}
+
+:root {
+  /* Surfaces, text and lines */
+  --surface-page: #f8fafc;
+  --surface-glass: rgba(255, 255, 255, 0.72);
+  --color-card: #FFFFFF;
+  --color-bg-secondary: #F4F4F4;
+  --color-text: #1E1E1E;
+  --color-text-secondary: #666666;
+  --color-border: #E6E6E6;
+  --color-border-secondary: #CCCCCC;
+  --color-navbar-text: #1E1E1E;
+  --color-sidebar-bg: #F4F4F4;
+  --color-sidebar-text: #0F2531;
+  --color-sidebar-hover: #E6E6E6;
+
+  /* Brand. White on the brand blue is under 4.5:1, so controls use a darker one. */
+  --color-primary: #0077BB;
+  --color-primary-content: #FFFFFF;
+  --viewer-link: #0077BB;
+
+  /* Verdicts */
+  --color-severity-critical: #B91C1C;
+  --color-severity-high: #EA580C;
+  --color-severity-medium: #EAB308;
+  --color-severity-low: #3B82F6;
+  --color-severity-info: #6B7280;
+
+  /* Charts */
+  --chart-series: #0077BB;
+  --chart-resolved: #00A383;
+  --chart-neutral: #94A3B8;
+  --chart-muted: #64748B;
+  --chart-grid: #EEF1F5;
+  --chart-axis: #CBD5E1;
+  --chart-track: #F1F5F9;
+  --chart-tooltip-bg: #0f172a;
+  --chart-tooltip-text: #F8FAFC;
+
+  /* Measures */
+  --navbar-height: 64px;
+  --sidebar-width: 240px;
+  --content-gutter: 2rem;
+  --card-radius: 1rem;
+  --card-shadow: 0 1px 2px rgb(15 23 42 / 0.1);
+}
+
+[data-theme="dark"] {
+  --surface-page: #0f172a;
+  --surface-glass: rgba(30, 41, 59, 0.45);
+  --color-card: #1e293b;
+  --color-bg-secondary: #1e293b;
+  --color-text: #F4F4F4;
+  --color-text-secondary: #CCCCCC;
+  --color-border: rgba(255, 255, 255, 0.08);
+  --color-border-secondary: rgba(255, 255, 255, 0.15);
+  --color-navbar-text: #FFFFFF;
+  --color-sidebar-bg: #0b1120;
+  --color-sidebar-text: #EAF6FF;
+  --color-sidebar-hover: rgba(255, 255, 255, 0.06);
+
+  --color-primary: #0077BB;
+  --color-primary-content: #FFFFFF;
+  --viewer-link: #4FACFE;
+  --color-gerion-savings: #34D399;
+
+  --color-severity-critical: #E5484D;
+  --color-severity-high: #FF9A3D;
+  --color-severity-medium: #FDE047;
+  --color-severity-low: #60A5FA;
+  --color-severity-info: #9CA3AF;
+
+  --chart-series: #3A8FE0;
+  --chart-resolved: #12A87A;
+  --chart-neutral: #64748B;
+  --chart-muted: #94A3B8;
+  --chart-grid: rgba(255, 255, 255, 0.07);
+  --chart-axis: rgba(255, 255, 255, 0.2);
+  --chart-track: rgba(255, 255, 255, 0.07);
+  --chart-tooltip-bg: #F8FAFC;
+  --chart-tooltip-text: #0f172a;
+
+  --card-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+}
+
+/* --- Text ------------------------------------------------------------------ */
+
+@utility text-muted { color: var(--color-text-secondary); }
+@utility text-critical { color: var(--color-severity-critical); }
+@utility elevation-2 { box-shadow: 0 6px 18px rgb(15 23 42 / 0.12); }
+@utility figure { font-variant-numeric: tabular-nums; }
+
+@layer base {
+  body {
+    background: var(--surface-page);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+  }
+  h1, h2 { font-family: var(--font-heading); }
+}
+
+/* --- Shared parts. In a layer, so that utility classes win over them. ------- */
+
+@layer components {
+  .glass-card {
+    background: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: var(--card-radius);
+    box-shadow: var(--card-shadow);
+  }
+  .section-title { font-size: 0.9375rem; font-weight: 600; line-height: 1.4; }
+  .metric-value-xl { font-size: 1.875rem; font-weight: 600; line-height: 1.15; }
+  .kpi-chip {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 0.75rem;
+    background: color-mix(in srgb, currentColor 12%, transparent);
+  }
+  .row-link { padding-inline: 0.5rem; margin-inline: -0.5rem; border-radius: 0.5rem; }
+  .row-link:hover { background: color-mix(in srgb, var(--color-text) 5%, transparent); }
+  .fade-in { animation: appear 0.2s ease-out; }
+
+  /* Bars and swatches take their colour from --seg. */
+  .seg-bar {
+    display: flex;
+    gap: 2px;
+    height: 0.625rem;
+    overflow: hidden;
+    border-radius: 9999px;
+  }
+  .seg-bar-sm { height: 0.375rem; }
+  .seg-bar.is-empty { background: var(--chart-track); }
+  .seg-bar > span { min-width: 3px; background: var(--seg); }
+  .meter { height: 0.5rem; overflow: hidden; border-radius: 9999px; background: var(--chart-track); }
+  .meter > span { display: block; height: 100%; border-radius: inherit; background: var(--seg, var(--chart-series)); }
+  .swatch { flex: none; width: 0.625rem; height: 0.625rem; border-radius: 3px; background: var(--seg); }
+  .swatch-line { flex: none; width: 1rem; border-top: 2px solid var(--seg); }
+
+  /* The table behind a chart or the graph */
+  .chart-table-toggle { font-size: 0.75rem; color: var(--color-text-secondary); cursor: pointer; }
+  .chart-table-toggle:hover { color: var(--color-text); text-decoration: underline; }
+  .chart-table { margin-top: 0.5rem; overflow: auto; font-size: 0.75rem; }
+  .chart-table table { width: 100%; }
+  .chart-table :is(th, td) { padding: 0.375rem 0.5rem; text-align: left; border-bottom: 1px solid var(--color-border); }
+  .chart-table th { color: var(--color-text-secondary); font-weight: 500; }
+
+  /* One choice out of a few */
+  .segmented { display: inline-flex; padding: 2px; border-radius: 0.5rem; background: var(--chart-track); }
+  .segmented > button {
+    padding: 0.25rem 0.625rem;
+    border-radius: 0.375rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+  }
+  .segmented > button[aria-pressed="true"] { background: var(--color-card); color: var(--color-text); box-shadow: var(--card-shadow); }
+
+  /* Filters */
+  .filter-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.75rem 1rem; }
+  .filter-end { margin-left: auto; display: flex; align-items: center; gap: 0.5rem; }
+  .filter-field, .filter-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    height: 2rem;
+    padding-inline: 0.625rem;
+    border: 1px solid var(--color-border-secondary);
+    border-radius: 0.5rem;
+    background: var(--color-card);
+    font-size: 0.8125rem;
+  }
+  .filter-field.is-active, .filter-toggle:has(input:checked) {
+    border-color: color-mix(in srgb, var(--color-gerion-blue) 55%, transparent);
+    background: color-mix(in srgb, var(--color-gerion-blue) 8%, var(--color-card));
+  }
+  .filter-field :is(input, select) { min-width: 0; background: transparent; outline: none; }
+  .filter-field select { max-width: 11rem; font-weight: 500; cursor: pointer; }
+  .filter-field option { background: var(--color-card); color: var(--color-text); }
+  .filter-field:focus-within, .filter-toggle:focus-within { outline: 2px solid var(--color-gerion-blue); outline-offset: 1px; }
+  .filter-search { width: 15.75rem; }
+  .filter-search input { flex: 1; }
+  .filter-label, .filter-search svg { color: var(--color-text-secondary); }
+  .filter-toggle { padding-inline: 0.5rem; font-weight: 500; cursor: pointer; user-select: none; }
+  .filter-toggle input { position: absolute; opacity: 0; pointer-events: none; }
+  .filter-check { width: 0.75rem; height: 0.75rem; }
+  .filter-toggle:not(:has(input:checked)) .filter-check { display: none; }
+  .filter-dot { width: 0.5rem; height: 0.5rem; border-radius: 2px; background: var(--dot); }
+  .filter-reset { font-size: 0.8125rem; color: var(--viewer-link); cursor: pointer; }
+  .filter-reset:hover { text-decoration: underline; }
+
+  /* Shell: a bar on top, the views on the left, the content beside them */
+  .top-navbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: var(--navbar-height);
+    padding-inline: 1.5rem;
+    background: var(--surface-glass);
+    backdrop-filter: blur(12px);
+    color: var(--color-navbar-text);
+  }
+  .navbar-brand, .navbar-actions { display: flex; align-items: center; }
+  .navbar-actions { gap: 0.5rem; }
+  .logo-text { margin-left: 0.5rem; font-family: var(--font-heading); font-size: 1.25rem; font-weight: 700; }
+  .sidebar {
+    position: fixed;
+    top: var(--navbar-height);
+    bottom: 0;
+    left: 0;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    width: var(--sidebar-width);
+    background: var(--color-sidebar-bg);
+    border-right: 1px solid var(--color-border);
+    color: var(--color-sidebar-text);
+    transition: width 0.2s, transform 0.2s;
+  }
+  .sidebar-nav { flex: 1; overflow-y: auto; padding-top: 1.25rem; font-size: 0.875rem; }
+  .sidebar-footer { padding: 1rem; border-top: 1px solid var(--color-border); text-align: center; }
+  .sidebar-toggle { margin-inline: auto; padding: 0.375rem; border-radius: 0.5rem; cursor: pointer; }
+  .sidebar-toggle:hover { background: var(--color-sidebar-hover); }
+  .nav-item + .nav-item { margin-top: 0.25rem; }
+  .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-inline: 0.5rem;
+    padding: 0.625rem 0.75rem;
+    border-radius: 0.75rem;
+  }
+  .nav-icon { flex: none; width: 1.25rem; height: 1.25rem; }
+  .main-content { margin-left: var(--sidebar-width); padding-inline: var(--content-gutter); min-height: calc(100vh - var(--navbar-height) - 3.25rem); overflow-x: clip; }
+  .footer { border-top: 1px solid var(--color-border); }
+  .main-content, .footer { transition: margin-left 0.2s; }
+
+  @media (max-width: 768px) {
+    .sidebar { transform: translateX(-100%); }
+    .sidebar.mobile-open { transform: none; box-shadow: 0 0 2rem rgb(0 0 0 / 0.3); }
+    .main-content { --content-gutter: 0rem; margin-left: 0; }
+  }
+  @media (min-width: 769px) {
+    .sidebar.collapsed { width: 4.25rem; }
+    .sidebar.collapsed .nav-text { display: none; }
+    .sidebar.collapsed .nav-link { justify-content: center; }
+    .sidebar.collapsed .sidebar-toggle svg { transform: scaleX(-1); }
+    .main-content.sidebar-collapsed { margin-left: 4.25rem; }
+  }
+}
+
+@keyframes appear { from { opacity: 0; } }
+
+/* --- DaisyUI parts in the Gerion look. Outside layers, to win over DaisyUI. -- */
+
+.sidebar .nav-link:not(.active):hover { background: var(--color-sidebar-hover); }
+.sidebar .nav-link.active { background: var(--color-primary); color: var(--color-primary-content); }
+
+/* A verdict: neutral text on a tint, and a square in the full colour. */
+.badge-critical { --dot: var(--color-severity-critical); }
+.badge-high { --dot: var(--color-severity-high); }
+.badge-info { --dot: var(--color-severity-info); }
+.badge-safe { --dot: var(--color-gerion-savings); }
+.badge-state-muted { --dot: var(--chart-neutral); }
+:is(.badge-critical, .badge-high, .badge-info, .badge-safe, .badge-state-muted) {
+  gap: 0.375rem;
+  color: var(--color-text);
+  font-weight: 500;
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--dot) 13%, transparent);
+  border-color: color-mix(in srgb, var(--dot) 45%, transparent);
+}
+:is(.badge-critical, .badge-high, .badge-info, .badge-safe, .badge-state-muted)::before {
+  content: "";
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 2px;
+  background: var(--dot);
+}
+.badge.badge-state-muted { background: transparent; }
+
+.table thead { background: var(--color-bg-secondary); }
+.table th {
+  color: var(--color-text-secondary);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.table :is(th, td) { border-color: var(--color-border); }
+.table tbody tr.cursor-pointer:hover { background: color-mix(in srgb, var(--color-text) 4%, transparent); }
+.sort-indicator { opacity: 0.6; }
+
+.modal-box { background: var(--color-card); border: 1px solid var(--color-border); }
+.alert-error { color: var(--color-text); background: color-mix(in srgb, var(--color-severity-critical) 14%, var(--color-card)); border-color: var(--color-severity-critical); }
+.alert-success { color: var(--color-text); background: color-mix(in srgb, var(--color-gerion-savings) 14%, var(--color-card)); border-color: var(--color-gerion-savings); }

@@ -1,0 +1,36 @@
+{
+  "name": "gerion-cbom-viewer",
+  "version": "0.7.0",
+  "private": true,
+  "description": "One static HTML file that opens any CycloneDX CBOM offline.",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build:policy": "node scripts/build-policy.ts",
+    "check:policy": "node scripts/build-policy.ts --check",
+    "build": "node scripts/build.ts",
+    "check:build": "node scripts/build.ts --check",
+    "typecheck": "tsc -p .",
+    "test": "node --test --test-reporter=spec \"tests/**/*.test.ts\"",
+    "browser-check": "node scripts/browser-check.ts",
+    "profile": "node scripts/profile.ts"
+  },
+  "devDependencies": {
+    "@fontsource/inter": "5.3.2",
+    "@fontsource/montserrat": "5.3.1",
+    "@open-policy-agent/opa-wasm": "1.10.0",
+    "@tailwindcss/cli": "4.3.5",
+    "@types/node": "26.6.12",
+    "chart.js": "4.6.3",
+    "cytoscape": "3.35.1",
+    "cytoscape-fcose": "2.2.0",
+    "daisyui": "5.8.3",
+    "esbuild": "0.28.2",
+    "linkedom": "0.18.15",
+    "tailwindcss": "4.3.5",
+    "typescript": "7.0.2"
+  }
+}

@@ -1,0 +1,14 @@
+/* Tailwind 4 + DaisyUI 5 entry of the viewer. Only the classes found in src/ are compiled. */
+@import "tailwindcss" source(none);
+@import "./styles/theme.css";
+@import "./styles/viewer.css";
+
+@plugin "daisyui" {
+  themes: light --default, dark;
+}
+
+/* Scan the viewer's TypeScript for utility classes */
+@source "./**/*.ts";
+
+/* Dark mode via data-theme attribute */
+@custom-variant dark ([data-theme="dark"] &);

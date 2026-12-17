@@ -1,0 +1,204 @@
+/* Viewer-only rules on top of theme.css: the graph canvas, the drop zone,
+   the offline fonts, the asset type palette and each view's own parts. */
+
+/* Fonts: the viewer is offline, so it embeds Inter 400/500/600 and
+   Montserrat 500/700
+   (Latin subset, @fontsource, SIL OFL 1.1) as data URIs at build time. */
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 400; font-display: swap; src: url(__FONT_INTER_400__) format('woff2'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 500; font-display: swap; src: url(__FONT_INTER_500__) format('woff2'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 600; font-display: swap; src: url(__FONT_INTER_600__) format('woff2'); }
+@font-face { font-family: 'Montserrat'; font-style: normal; font-weight: 500; font-display: swap; src: url(__FONT_MONTSERRAT_500__) format('woff2'); }
+@font-face { font-family: 'Montserrat'; font-style: normal; font-weight: 700; font-display: swap; src: url(__FONT_MONTSERRAT_700__) format('woff2'); }
+
+/* Links */
+.text-link { color: var(--viewer-link); }
+a.text-link:hover, button.text-link:hover { text-decoration: underline; text-underline-offset: 2px; }
+
+/* The sun icon shows in dark mode. The viewer has no global ids,
+   so the rule keys on classes. */
+.theme-icon-sun { display: none; }
+.theme-icon-moon { display: block; }
+[data-theme="dark"] .theme-icon-sun { display: block; }
+[data-theme="dark"] .theme-icon-moon { display: none; }
+
+/* Asset types: a categorical palette of their own (violet, fuchsia, pink,
+   indigo, slate), kept apart from the severity hues that carry verdicts. Each
+   colour is at least 3:1 on cards; type is also always shown by icon and shape. */
+:root {
+  --type-algorithm: #5B21B6;
+  --type-material: #86198F;
+  --type-certificate: #BE185D;
+  --type-protocol: #4F46E5;
+  --type-library: #1E293B;
+  --type-application: #0088CC;
+  --type-other: #64748B;
+}
+[data-theme="dark"] {
+  --type-algorithm: #8B5CF6;
+  --type-material: #F5D0FE;
+  --type-certificate: #F9A8D4;
+  --type-protocol: #818CF8;
+  --type-library: #F1F5F9;
+  --type-application: #38BDF8;
+  --type-other: #94A3B8;
+}
+.type-algorithm { --type: var(--type-algorithm); }
+.type-related-crypto-material { --type: var(--type-material); }
+.type-certificate { --type: var(--type-certificate); }
+.type-protocol { --type: var(--type-protocol); }
+.type-library { --type: var(--type-library); }
+.type-application { --type: var(--type-application); }
+.type-other { --type: var(--type-other); }
+.type-icon { color: var(--type); flex-shrink: 0; }
+.type-chip {
+  gap: 0.25rem;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--color-text);
+  background-color: color-mix(in srgb, var(--type) 10%, transparent);
+  border-color: color-mix(in srgb, var(--type) 40%, transparent);
+}
+.type-chip svg { color: var(--type); }
+
+/* Layout: navbar, sidebar and main content. */
+.navbar-product {
+  margin-left: 0.75rem;
+  padding-left: 0.75rem;
+  border-left: 1px solid var(--color-border-secondary);
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+.sidebar button.nav-link { width: calc(100% - 1rem); text-align: left; background: none; border: 0; cursor: pointer; font: inherit; }
+.sidebar .nav-link .nav-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.footer.viewer-footer { width: auto; margin-left: var(--sidebar-width); }
+@media (min-width: 769px) {
+  .footer.viewer-footer.sidebar-collapsed { margin-left: 4.25rem; }
+}
+@media (max-width: 768px) {
+  .footer.viewer-footer { margin-left: 0; }
+  .navbar-product { display: none; }
+}
+
+/* Keyboard focus: the same ring on every control. */
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-gerion-blue);
+  outline-offset: 2px;
+}
+
+/* Clickable rows of the asset table */
+.table tbody tr[aria-selected="true"] { background-color: color-mix(in srgb, var(--color-gerion-blue) 9%, var(--color-card)) !important; }
+.table tbody tr:focus-visible { outline-offset: -2px; }
+.th-sort { display: inline-flex; align-items: center; gap: 0.25rem; background: none; border: 0; padding: 0; color: inherit; font: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; }
+
+/* Asset detail */
+.detail-props { display: grid; grid-template-columns: minmax(8rem, 38%) minmax(0, 1fr); gap: 0.25rem 0.75rem; font-size: 0.8125rem; }
+.detail-props dt { color: var(--color-text-secondary); overflow-wrap: anywhere; }
+.detail-props dd { margin: 0; overflow-wrap: anywhere; }
+.detail-json { max-height: 20rem; overflow: auto; padding: 0.75rem; border-radius: 0.5rem; background: var(--color-bg-secondary); font-size: 0.75rem; white-space: pre; }
+.occurrence-list code { overflow-wrap: anywhere; word-break: break-word; }
+
+/* Document tabs above the content, like browser tabs. The page
+   scrolls, so the strip can stick under the navbar. */
+.doc-strip {
+  position: sticky;
+  top: 64px;
+  z-index: 20;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.25rem;
+  margin: 0 calc(-1 * var(--content-gutter));
+  padding: 0.5rem max(1rem, var(--content-gutter)) 0;
+  background: var(--surface-page);
+  border-bottom: 1px solid var(--color-border);
+}
+.doc-tabs { display: flex; align-items: flex-end; gap: 0.25rem; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+.doc-item {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  max-width: 16rem;
+  margin-bottom: -1px;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: 0.5rem 0.5rem 0 0;
+  color: var(--color-text-secondary);
+}
+.doc-item:hover { background: color-mix(in srgb, var(--color-text) 5%, transparent); }
+.doc-item.active {
+  background: var(--color-card);
+  border-color: var(--color-border);
+  box-shadow: inset 0 2px 0 var(--color-primary);
+  color: var(--color-text);
+}
+.doc-tab { display: flex; align-items: center; gap: 0.5rem; min-width: 0; padding: 0.5rem 0.25rem 0.5rem 0.75rem; font-size: 0.8125rem; font-weight: 500; background: none; border: 0; color: inherit; cursor: pointer; }
+.doc-tab .doc-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.doc-close, .doc-add { flex-shrink: 0; display: flex; align-items: center; justify-content: center; border: 0; background: none; color: inherit; cursor: pointer; border-radius: 0.375rem; }
+.doc-close { margin-right: 0.375rem; padding: 0.25rem; }
+.doc-close:hover, .doc-add:hover { background: color-mix(in srgb, var(--color-text) 10%, transparent); }
+.doc-add { width: 2rem; height: 2rem; margin-bottom: 0.25rem; color: var(--color-text-secondary); }
+
+/* Overview */
+.summary-cell:hover { background: color-mix(in srgb, var(--color-text) 3%, transparent); }
+.plan-card { border-top: 3px solid var(--dot); }
+.todo-box {
+  background: color-mix(in srgb, var(--color-gerion-savings) 7%, transparent);
+  border-color: color-mix(in srgb, var(--color-gerion-savings) 30%, transparent);
+}
+
+/* Graph legend */
+.legend-fill { display: inline-block; width: 0.875rem; height: 0.875rem; border-radius: 9999px; background: var(--seg); flex-shrink: 0; }
+.legend-fill.is-hollow { background: var(--color-card); border: 2px solid var(--color-text-secondary); }
+.legend-line { display: inline-block; width: 1.5rem; border-top: 2px solid var(--seg); flex-shrink: 0; }
+.legend-line.is-dashed { border-top-style: dashed; }
+.legend-line.is-dotted { border-top-style: dotted; }
+
+/* Graph */
+.graph-canvas {
+  position: relative;
+  /* Fill the window below the header and filters, within sensible bounds. */
+  height: clamp(24rem, calc(100vh - 24rem), 52rem);
+  border-radius: 0.75rem;
+  background:
+    radial-gradient(circle, var(--chart-grid) 1px, transparent 1px) 0 0 / 22px 22px,
+    var(--color-card);
+  overflow: hidden;
+}
+/* Cytoscape's own container rule (see the <template> in index.html). */
+.__________cytoscape_container { position: relative; }
+.graph-canvas:focus-visible { outline: 2px solid var(--color-gerion-blue); outline-offset: 2px; }
+.graph-tools { position: absolute; top: 0.75rem; right: 0.75rem; z-index: 10; display: flex; flex-direction: column; gap: 0.25rem; }
+.graph-tools .btn { background: var(--color-card); border-color: var(--color-border-secondary); }
+.legend-shape { display: inline-block; width: 0.875rem; height: 0.875rem; flex-shrink: 0; }
+
+/* Drag and drop */
+.drop-zone { border: 2px dashed var(--color-border-secondary); }
+body.dragging .main-content { outline: 2px dashed var(--color-gerion-blue); outline-offset: -0.75rem; border-radius: 1rem; }
+
+/* Toasts */
+.viewer-status { position: fixed; right: 1rem; bottom: 1rem; z-index: 10000; display: flex; flex-direction: column; gap: 0.5rem; max-width: 28rem; }
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
+
+/* Tinted surfaces. They are rules here because the CSP refuses style
+   attributes. */
+.hero-strip { background: color-mix(in srgb, var(--color-gerion-blue) 6%, transparent); }
+.verdict-box {
+  background: color-mix(in srgb, var(--dot) 8%, transparent);
+  border-color: color-mix(in srgb, var(--dot) 35%, transparent);
+}
+
+/* The dialog title takes focus so screen readers start there; it is not a control. */
+#detail-title:focus { outline: none; }

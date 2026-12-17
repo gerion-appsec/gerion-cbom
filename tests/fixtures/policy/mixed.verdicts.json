@@ -1,0 +1,120 @@
+{
+  "deny": [
+    {
+      "bom-ref": "crypto/algorithm/rsa@1.2.840.113549.1.1.1",
+      "index": 2,
+      "reason": "Classical public-key algorithm by name; Shor's algorithm breaks it",
+      "rule": "asymmetric_quantum_safe"
+    },
+    {
+      "bom-ref": "crypto/algorithm/rsassa-pss",
+      "index": 3,
+      "reason": "Classical public-key algorithm family; Shor's algorithm breaks it",
+      "rule": "asymmetric_quantum_safe"
+    },
+    {
+      "bom-ref": "crypto/private-key/rsa-2048",
+      "index": 6,
+      "reason": "Linked to a quantum-vulnerable algorithm",
+      "rule": "linked_algorithm"
+    },
+    {
+      "bom-ref": null,
+      "index": 9,
+      "reason": "Classical public-key algorithm by name; Shor's algorithm breaks it",
+      "rule": "asymmetric_quantum_safe"
+    }
+  ],
+  "verdicts": [
+    {
+      "bom-ref": "crypto/algorithm/ml-kem-768@2.16.840.1.101.3.4.4.2",
+      "deadline": null,
+      "index": 0,
+      "reason": "ML-KEM key encapsulation (FIPS 203), identified by OID",
+      "requirement": "Meets NIST post-quantum criteria",
+      "result": "quantum-safe",
+      "rule": "asymmetric_quantum_safe"
+    },
+    {
+      "bom-ref": "crypto/algorithm/ml-dsa-65@2.16.840.1.101.3.4.3.18",
+      "deadline": null,
+      "index": 1,
+      "reason": "ML-DSA or SLH-DSA signature (FIPS 204/205), identified by OID",
+      "requirement": "Meets NIST post-quantum criteria",
+      "result": "quantum-safe",
+      "rule": "asymmetric_quantum_safe"
+    },
+    {
+      "bom-ref": "crypto/algorithm/rsa@1.2.840.113549.1.1.1",
+      "deadline": null,
+      "index": 2,
+      "reason": "Classical public-key algorithm by name; Shor's algorithm breaks it",
+      "requirement": "NIST FIPS 203/204/205: migrate to post-quantum public-key cryptography",
+      "result": "quantum-vulnerable",
+      "rule": "asymmetric_quantum_safe"
+    },
+    {
+      "bom-ref": "crypto/algorithm/rsassa-pss",
+      "deadline": null,
+      "index": 3,
+      "reason": "Classical public-key algorithm family; Shor's algorithm breaks it",
+      "requirement": "NIST FIPS 203/204/205: migrate to post-quantum public-key cryptography",
+      "result": "quantum-vulnerable",
+      "rule": "asymmetric_quantum_safe"
+    },
+    {
+      "bom-ref": "crypto/algorithm/aes@2.16.840.1.101.3.4.1",
+      "deadline": null,
+      "index": 4,
+      "reason": "Symmetric or hash primitive: outside this public-key policy",
+      "requirement": "Outside public-key policy",
+      "result": "na",
+      "rule": "asymmetric_quantum_safe"
+    },
+    {
+      "bom-ref": "crypto/algorithm/kyber",
+      "deadline": null,
+      "index": 5,
+      "reason": "Not identified as a NIST post-quantum or a classical public-key algorithm; review it",
+      "requirement": "Manual review required",
+      "result": "unknown",
+      "rule": "asymmetric_quantum_safe"
+    },
+    {
+      "bom-ref": "crypto/private-key/rsa-2048",
+      "deadline": null,
+      "index": 6,
+      "reason": "Linked to a quantum-vulnerable algorithm",
+      "requirement": "Replace linked material together with its quantum-vulnerable algorithm",
+      "result": "quantum-vulnerable",
+      "rule": "linked_algorithm"
+    },
+    {
+      "bom-ref": "crypto/secret-key/aes-256",
+      "deadline": null,
+      "index": 7,
+      "reason": "Linked to a symmetric or hash primitive: outside this public-key policy",
+      "requirement": "Outside public-key policy",
+      "result": "na",
+      "rule": "linked_algorithm"
+    },
+    {
+      "bom-ref": "crypto/key/unlinked",
+      "deadline": null,
+      "index": 8,
+      "reason": "No linked algorithm in the BOM; review it",
+      "requirement": "Manual review required",
+      "result": "unknown",
+      "rule": "linked_algorithm"
+    },
+    {
+      "bom-ref": null,
+      "deadline": null,
+      "index": 9,
+      "reason": "Classical public-key algorithm by name; Shor's algorithm breaks it",
+      "requirement": "NIST FIPS 203/204/205: migrate to post-quantum public-key cryptography",
+      "result": "quantum-vulnerable",
+      "rule": "asymmetric_quantum_safe"
+    }
+  ]
+}

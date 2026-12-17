@@ -1,0 +1,90 @@
+{
+  "deny": [
+    {
+      "bom-ref": "crypto/algorithm/des@1.3.14.3.2.7",
+      "index": 0,
+      "reason": "DES, triple DES, RC2, RC4 and Blowfish are broken or disallowed: short keys, 64-bit blocks (Sweet32) or keystream biases",
+      "rule": "classical_weakness"
+    },
+    {
+      "bom-ref": "crypto/algorithm/ec@1.2.840.10045.2.1",
+      "index": 1,
+      "reason": "NIST quantum security level 0: Shor's algorithm breaks classical public-key cryptography",
+      "rule": "asymmetric_quantum_safe"
+    },
+    {
+      "bom-ref": "crypto/algorithm/md5@1.2.840.113549.2.5",
+      "index": 2,
+      "reason": "MD2, MD4, MD5 and SHA-0 are broken: collisions take seconds",
+      "rule": "classical_weakness"
+    },
+    {
+      "bom-ref": "crypto/algorithm/rsa-2048@1.2.840.113549.1.1.1",
+      "index": 3,
+      "reason": "NIST quantum security level 0: Shor's algorithm breaks classical public-key cryptography",
+      "rule": "asymmetric_quantum_safe"
+    },
+    {
+      "bom-ref": "crypto/private-key/rsa-2048",
+      "index": 5,
+      "reason": "Linked to a quantum-vulnerable algorithm",
+      "rule": "linked_algorithm"
+    }
+  ],
+  "verdicts": [
+    {
+      "bom-ref": "crypto/algorithm/des@1.3.14.3.2.7",
+      "deadline": null,
+      "index": 0,
+      "reason": "DES, triple DES, RC2, RC4 and Blowfish are broken or disallowed: short keys, 64-bit blocks (Sweet32) or keystream biases",
+      "requirement": "NIST SP 800-131A Rev. 2: disallowed (classically weak)",
+      "result": "weak",
+      "rule": "classical_weakness"
+    },
+    {
+      "bom-ref": "crypto/algorithm/ec@1.2.840.10045.2.1",
+      "deadline": null,
+      "index": 1,
+      "reason": "NIST quantum security level 0: Shor's algorithm breaks classical public-key cryptography",
+      "requirement": "NIST FIPS 203/204/205: migrate to post-quantum public-key cryptography",
+      "result": "quantum-vulnerable",
+      "rule": "asymmetric_quantum_safe"
+    },
+    {
+      "bom-ref": "crypto/algorithm/md5@1.2.840.113549.2.5",
+      "deadline": null,
+      "index": 2,
+      "reason": "MD2, MD4, MD5 and SHA-0 are broken: collisions take seconds",
+      "requirement": "NIST SP 800-131A Rev. 2: disallowed (classically weak)",
+      "result": "weak",
+      "rule": "classical_weakness"
+    },
+    {
+      "bom-ref": "crypto/algorithm/rsa-2048@1.2.840.113549.1.1.1",
+      "deadline": null,
+      "index": 3,
+      "reason": "NIST quantum security level 0: Shor's algorithm breaks classical public-key cryptography",
+      "requirement": "NIST FIPS 203/204/205: migrate to post-quantum public-key cryptography",
+      "result": "quantum-vulnerable",
+      "rule": "asymmetric_quantum_safe"
+    },
+    {
+      "bom-ref": "crypto/algorithm/sha-256@2.16.840.1.101.3.4.2.1",
+      "deadline": null,
+      "index": 4,
+      "reason": "Symmetric or hash primitive: outside this public-key policy",
+      "requirement": "Outside public-key policy",
+      "result": "na",
+      "rule": "asymmetric_quantum_safe"
+    },
+    {
+      "bom-ref": "crypto/private-key/rsa-2048",
+      "deadline": null,
+      "index": 5,
+      "reason": "Linked to a quantum-vulnerable algorithm",
+      "requirement": "Replace linked material together with its quantum-vulnerable algorithm",
+      "result": "quantum-vulnerable",
+      "rule": "linked_algorithm"
+    }
+  ]
+}

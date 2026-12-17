@@ -1,0 +1,23 @@
+{
+  "deny": [],
+  "verdicts": [
+    {
+      "bom-ref": "crypto/algorithm/ml-kem-1024@2.16.840.1.101.3.4.4.3",
+      "deadline": null,
+      "index": 0,
+      "reason": "ML-KEM key encapsulation (FIPS 203), identified by OID",
+      "requirement": "Meets NIST post-quantum criteria",
+      "result": "quantum-safe",
+      "rule": "asymmetric_quantum_safe"
+    },
+    {
+      "bom-ref": "crypto/algorithm/sha3-256@2.16.840.1.101.3.4.2.8",
+      "deadline": null,
+      "index": 1,
+      "reason": "Symmetric or hash primitive: outside this public-key policy",
+      "requirement": "Outside public-key policy",
+      "result": "na",
+      "rule": "asymmetric_quantum_safe"
+    }
+  ]
+}

@@ -1,0 +1,784 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:444789ac-b363-4c90-b0f4-cd2d48573ea3",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-06-30T10:24:15Z",
+    "tools": {
+      "services": [
+        {
+          "provider": {
+            "name": "PyCBOM Organization"
+          },
+          "name": "xcbom-core",
+          "version": "0.1.0"
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "bom-ref": "e7126269-b88e-4b09-aaa4-c457c97a2081",
+      "type": "cryptographic-asset",
+      "name": "RSA-2048",
+      "description": "Detected usage of algorithm: RSA",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "oid": "1.2.840.113549.1.1.1",
+        "algorithmProperties": {
+          "primitive": "pke",
+          "parameterSetIdentifier": "2048",
+          "cryptoFunctions": [
+            "sign",
+            "keygen",
+            "encrypt"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "benchmarks/repos/webgoat-legacy/src/it/java/org/owasp/webgoat/integration/JWTLessonIntegrationTest.java",
+            "line": 252,
+            "offset": 69,
+            "additionalContext": "RSA"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "a94b7ed2-aaea-4642-889f-3077ce129af9",
+      "type": "cryptographic-asset",
+      "name": "SHA256withRSA",
+      "description": "Detected usage of algorithm: RS256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "oid": "1.2.840.113549.1.1.11",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "parameterSetIdentifier": "2048",
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "benchmarks/repos/webgoat-legacy/src/it/java/org/owasp/webgoat/integration/JWTLessonIntegrationTest.java",
+            "line": 284,
+            "offset": 41,
+            "additionalContext": "RS256"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "8f5c9652-560c-4d12-9735-8fced121bc61",
+      "type": "cryptographic-asset",
+      "name": "Random",
+      "description": "Detected weak randomness generator",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "oid": "1.3.6.1.4.1.57832.1.1",
+        "algorithmProperties": {
+          "primitive": "prbg",
+          "cryptoFunctions": [
+            "generate"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "benchmarks/repos/webgoat-legacy/src/main/java/org/owasp/webgoat/lessons/challenges/challenge7/PasswordResetLink.java",
+            "line": 15,
+            "offset": 24,
+            "additionalContext": "Random"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "86c8d8c0-e2df-49a0-965b-4eee2e5ec7d1",
+      "type": "cryptographic-asset",
+      "name": "Random",
+      "description": "Detected weak randomness generator",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "oid": "1.3.6.1.4.1.57832.1.1",
+        "algorithmProperties": {
+          "primitive": "prbg",
+          "cryptoFunctions": [
+            "generate"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "benchmarks/repos/webgoat-legacy/src/main/java/org/owasp/webgoat/lessons/challenges/challenge1/ImageServlet.java",
+            "line": 21,
+            "offset": 40,
+            "additionalContext": "Random"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "86f4ec6f-f42e-4443-8656-a39734836d4a",
+      "type": "cryptographic-asset",
+      "name": "SHA256",
+      "description": "Detected usage of algorithm: SHA-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "oid": "2.16.840.1.101.3.4.2.1",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "parameterSetIdentifier": "256",
+          "cryptoFunctions": [
+            "digest"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "benchmarks/repos/webgoat-legacy/src/main/java/org/owasp/webgoat/lessons/missingac/DisplayUser.java",
+            "line": 33,
+            "offset": 49,
+            "additionalContext": "SHA-256"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "762cecf8-4923-4328-bbc1-5ddaaa2674e9",
+      "type": "cryptographic-asset",
+      "name": "Random",
+      "description": "Detected weak randomness generator",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "oid": "1.3.6.1.4.1.57832.1.1",
+        "algorithmProperties": {
+          "primitive": "prbg",
+          "cryptoFunctions": [
+            "generate"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "benchmarks/repos/webgoat-legacy/src/main/java/org/owasp/webgoat/lessons/cryptography/EncodingAssignment.java",
+            "line": 37,
+            "offset": 40,
+            "additionalContext": "Random"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "99309165-a381-4374-9aaa-c3af3e3fd3f1",
+      "type": "cryptographic-asset",
+      "name": "Random",
+      "description": "Detected weak randomness generator",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "oid": "1.3.6.1.4.1.57832.1.1",
+        "algorithmProperties": {
+          "primitive": "prbg",
+          "cryptoFunctions": [
+            "generate"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "benchmarks/repos/webgoat-legacy/src/main/java/org/owasp/webgoat/lessons/cryptography/HashingAssignment.java",
+            "line": 37,
+            "offset": 34,
+            "additionalContext": "Random"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "3e826520-943f-452c-8af9-6a2fcba1a4fe",
+      "type": "cryptographic-asset",
+      "name": "MD5",
+      "description": "Detected usage of algorithm: MD5",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "oid": "1.2.840.113549.2.5",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "parameterSetIdentifier": "128",
+          "cryptoFunctions": [
+            "digest"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "benchmarks/repos/webgoat-legacy/src/main/java/org/owasp/webgoat/lessons/cryptography/HashingAssignment.java",
+            "line": 39,
+            "offset": 51,
+            "additionalContext": "MD5"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "079f0111-d1d8-409b-8f9a-46952f77b340",
+      "type": "cryptographic-asset",
+      "name": "Random",
+      "description": "Detected weak randomness generator",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "oid": "1.3.6.1.4.1.57832.1.1",
+        "algorithmProperties": {
+          "primitive": "prbg",
+          "cryptoFunctions": [
+            "generate"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "benchmarks/repos/webgoat-legacy/src/main/java/org/owasp/webgoat/lessons/cryptography/HashingAssignment.java",
+            "line": 55,
+            "offset": 34,
+            "additionalContext": "Random"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "fd1b2a34-7545-495a-a444-5e681731c1ea",
+      "type": "cryptographic-asset",
+      "name": "RSA-2048",
+      "description": "Detected usage of algorithm: RSA",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "oid": "1.2.840.113549.1.1.1",
+        "algorithmProperties": {
+          "primitive": "pke",
+          "parameterSetIdentifier": "2048",
+          "cryptoFunctions": [
+            "sign",
+            "keygen",
+            "encrypt"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "benchmarks/repos/webgoat-legacy/src/main/java/org/owasp/webgoat/lessons/cryptography/CryptoUtil.java",
+            "line": 39,
+            "offset": 69,
+            "additionalContext": "RSA"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "82a94ee8-4b66-40ea-b33b-3eac62526189",
+      "type": "cryptographic-asset",
+      "name": "SecureRandom",
+      "description": "Detected strong randomness generator",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "oid": "2.16.840.1.101.3.4.2.1",
+        "algorithmProperties": {
+          "primitive": "drbg",
+          "cryptoFunctions": [
+            "generate"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "benchmarks/repos/webgoat-legacy/src/main/java/org/owasp/webgoat/lessons/cryptography/CryptoUtil.java",
+            "line": 42,
+            "offset": 36,
+            "additionalContext": "SecureRandom"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "c7507acb-e42d-4407-b8df-9f4b32c8ef0b",
+      "type": "cryptographic-asset",
+      "name": "SHA256withRSA",
+      "description": "Detected usage of algorithm: SHA256withRSA",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "oid": "1.2.840.113549.1.1.11",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "parameterSetIdentifier": "2048",
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "benchmarks/repos/webgoat-legacy/src/main/java/org/owasp/webgoat/lessons/cryptography/CryptoUtil.java",
+            "line": 67,
+            "offset": 49,
+            "additionalContext": "SHA256withRSA"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "4e8d1822-a0a0-4fc7-bbca-e25f78817476",
+      "type": "cryptographic-asset",
+      "name": "SHA256withRSA",
+      "description": "Detected usage of algorithm: SHA256withRSA",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "oid": "1.2.840.113549.1.1.11",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "parameterSetIdentifier": "2048",
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "benchmarks/repos/webgoat-legacy/src/main/java/org/owasp/webgoat/lessons/cryptography/CryptoUtil.java",
+            "line": 96,
+            "offset": 49,
+            "additionalContext": "SHA256withRSA"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "aa44d511-b26a-4e6e-bdcb-10bda87a83af",
+      "type": "cryptographic-asset",
+      "name": "RSA-2048",
+      "description": "Detected usage of algorithm: RSA",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "oid": "1.2.840.113549.1.1.1",
+        "algorithmProperties": {
+          "primitive": "pke",
+          "parameterSetIdentifier": "2048",
+          "cryptoFunctions": [
+            "sign",
+            "keygen",
+            "encrypt"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "benchmarks/repos/webgoat-legacy/src/main/java/org/owasp/webgoat/lessons/cryptography/CryptoUtil.java",
+            "line": 144,
+            "offset": 43,
+            "additionalContext": "RSA"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "08602802-0619-44a3-b186-fa5d1df66f9b",
+      "type": "cryptographic-asset",
+      "name": "SecureRandom",
+      "description": "Detected strong randomness generator",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "oid": "2.16.840.1.101.3.4.2.1",
+        "algorithmProperties": {
+          "primitive": "drbg",
+          "cryptoFunctions": [
+            "generate"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "benchmarks/repos/webgoat-legacy/src/main/java/org/owasp/webgoat/lessons/xss/DOMCrossSiteScripting.java",
+            "line": 33,
+            "offset": 30,
+            "additionalContext": "SecureRandom"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "52bc95c2-6680-44e9-a26c-0898d7ce0966",
+      "type": "cryptographic-asset",
+      "name": "Random",
+      "description": "Detected weak randomness generator",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "oid": "1.3.6.1.4.1.57832.1.1",
+        "algorithmProperties": {
+          "primitive": "prbg",
+          "cryptoFunctions": [
+            "generate"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "benchmarks/repos/webgoat-legacy/src/main/java/org/owasp/webgoat/lessons/csrf/CSRFGetFlag.java",
+            "line": 39,
+            "offset": 28,
+            "additionalContext": "Random"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "ac1d2ecd-9983-4c91-9fd9-d7f05502eecf",
+      "type": "cryptographic-asset",
+      "name": "Random",
+      "description": "Detected weak randomness generator",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "oid": "1.3.6.1.4.1.57832.1.1",
+        "algorithmProperties": {
+          "primitive": "prbg",
+          "cryptoFunctions": [
+            "generate"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "benchmarks/repos/webgoat-legacy/src/main/java/org/owasp/webgoat/lessons/csrf/CSRFGetFlag.java",
+            "line": 45,
+            "offset": 28,
+            "additionalContext": "Random"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "ce358cd9-38ab-492d-9e99-5fea9f80bf66",
+      "type": "cryptographic-asset",
+      "name": "Random",
+      "description": "Detected weak randomness generator",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "oid": "1.3.6.1.4.1.57832.1.1",
+        "algorithmProperties": {
+          "primitive": "prbg",
+          "cryptoFunctions": [
+            "generate"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "benchmarks/repos/webgoat-legacy/src/main/java/org/owasp/webgoat/lessons/csrf/CSRFGetFlag.java",
+            "line": 56,
+            "offset": 26,
+            "additionalContext": "Random"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "dde158d7-606d-459e-9654-485e129b8fa2",
+      "type": "cryptographic-asset",
+      "name": "Random",
+      "description": "Detected weak randomness generator",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "oid": "1.3.6.1.4.1.57832.1.1",
+        "algorithmProperties": {
+          "primitive": "prbg",
+          "cryptoFunctions": [
+            "generate"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "benchmarks/repos/webgoat-legacy/src/main/java/org/owasp/webgoat/lessons/hijacksession/cas/HijackSessionAuthenticationProvider.java",
+            "line": 25,
+            "offset": 31,
+            "additionalContext": "Random"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "f2ea11f9-1eda-4938-8ee3-9d23d9cc3da3",
+      "type": "cryptographic-asset",
+      "name": "Random",
+      "description": "Detected weak randomness generator",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "oid": "1.3.6.1.4.1.57832.1.1",
+        "algorithmProperties": {
+          "primitive": "prbg",
+          "cryptoFunctions": [
+            "generate"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "benchmarks/repos/webgoat-legacy/src/main/java/org/owasp/webgoat/lessons/hijacksession/cas/HijackSessionAuthenticationProvider.java",
+            "line": 56,
+            "offset": 43,
+            "additionalContext": "ThreadLocalRandom"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "888a771c-26f7-4202-830d-30a1b1f50f06",
+      "type": "cryptographic-asset",
+      "name": "Random",
+      "description": "Detected weak randomness generator",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "oid": "1.3.6.1.4.1.57832.1.1",
+        "algorithmProperties": {
+          "primitive": "prbg",
+          "cryptoFunctions": [
+            "generate"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "benchmarks/repos/webgoat-legacy/src/main/java/org/owasp/webgoat/lessons/jwt/JWTSecretKeyEndpoint.java",
+            "line": 38,
+            "offset": 42,
+            "additionalContext": "Random"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "3ef28817-5d79-4ada-8cf3-20a73d364664",
+      "type": "cryptographic-asset",
+      "name": "RSA-2048",
+      "description": "Detected usage of algorithm: RSA",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "oid": "1.2.840.113549.1.1.1",
+        "algorithmProperties": {
+          "primitive": "pke",
+          "parameterSetIdentifier": "2048",
+          "cryptoFunctions": [
+            "sign",
+            "keygen",
+            "encrypt"
+          ]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "benchmarks/repos/webgoat-legacy/src/test/java/org/owasp/webgoat/lessons/jwt/claimmisuse/JWTHeaderJKUEndpointTest.java",
+            "line": 51,
+            "offset": 69,
+            "additionalContext": "RSA"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "54b317b5-d8bc-43d9-9657-59c6e706cbfc",
+      "type": "cryptographic-asset",
+      "name": "private-key@54b317b5-d8bc-43d9-9657-59c6e706cbfc",
+      "description": "Detected cryptographic material: KeyPairGenerator",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "private-key"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "benchmarks/repos/webgoat-legacy/src/it/java/org/owasp/webgoat/integration/JWTLessonIntegrationTest.java",
+            "line": 252,
+            "offset": 40,
+            "additionalContext": "KeyPairGenerator"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "51ce0356-2145-4c1a-b2fd-43eb2e65a2ef",
+      "type": "cryptographic-asset",
+      "name": "private-key@51ce0356-2145-4c1a-b2fd-43eb2e65a2ef",
+      "description": "Detected cryptographic material: KeyPair",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "private-key"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "benchmarks/repos/webgoat-legacy/src/it/java/org/owasp/webgoat/integration/JWTLessonIntegrationTest.java",
+            "line": 254,
+            "offset": 4,
+            "additionalContext": "KeyPair"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "c6ca2b20-684b-47a5-8660-a4a0267f91f1",
+      "type": "cryptographic-asset",
+      "name": "private-key@c6ca2b20-684b-47a5-8660-a4a0267f91f1",
+      "description": "Detected cryptographic material: KeyPairGenerator",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "private-key"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "benchmarks/repos/webgoat-legacy/src/main/java/org/owasp/webgoat/lessons/cryptography/CryptoUtil.java",
+            "line": 39,
+            "offset": 40,
+            "additionalContext": "KeyPairGenerator"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "581e7b18-112a-4b53-98cc-9b6655712cdb",
+      "type": "cryptographic-asset",
+      "name": "private-key@581e7b18-112a-4b53-98cc-9b6655712cdb",
+      "description": "Detected cryptographic material: KeyFactory",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "private-key"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "benchmarks/repos/webgoat-legacy/src/main/java/org/owasp/webgoat/lessons/cryptography/CryptoUtil.java",
+            "line": 144,
+            "offset": 20,
+            "additionalContext": "KeyFactory"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "a7ab64cd-dfc5-48d0-9b48-1d00c5577701",
+      "type": "cryptographic-asset",
+      "name": "private-key@a7ab64cd-dfc5-48d0-9b48-1d00c5577701",
+      "description": "Detected cryptographic material: KeyPair",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "private-key"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "benchmarks/repos/webgoat-legacy/src/test/java/org/owasp/webgoat/lessons/jwt/claimmisuse/JWTHeaderJKUEndpointTest.java",
+            "line": 32,
+            "offset": 10,
+            "additionalContext": "KeyPair"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "a8b95293-4824-4e21-8dd8-ccf3928f145f",
+      "type": "cryptographic-asset",
+      "name": "private-key@a8b95293-4824-4e21-8dd8-ccf3928f145f",
+      "description": "Detected cryptographic material: KeyPairGenerator",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "private-key"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "benchmarks/repos/webgoat-legacy/src/test/java/org/owasp/webgoat/lessons/jwt/claimmisuse/JWTHeaderJKUEndpointTest.java",
+            "line": 51,
+            "offset": 40,
+            "additionalContext": "KeyPairGenerator"
+          }
+        ]
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "a7ab64cd-dfc5-48d0-9b48-1d00c5577701",
+      "dependsOn": [
+        "3ef28817-5d79-4ada-8cf3-20a73d364664"
+      ]
+    },
+    {
+      "ref": "a8b95293-4824-4e21-8dd8-ccf3928f145f",
+      "dependsOn": [
+        "3ef28817-5d79-4ada-8cf3-20a73d364664"
+      ]
+    },
+    {
+      "ref": "51ce0356-2145-4c1a-b2fd-43eb2e65a2ef",
+      "dependsOn": [
+        "e7126269-b88e-4b09-aaa4-c457c97a2081"
+      ]
+    },
+    {
+      "ref": "54b317b5-d8bc-43d9-9657-59c6e706cbfc",
+      "dependsOn": [
+        "e7126269-b88e-4b09-aaa4-c457c97a2081"
+      ]
+    },
+    {
+      "ref": "c6ca2b20-684b-47a5-8660-a4a0267f91f1",
+      "dependsOn": [
+        "fd1b2a34-7545-495a-a444-5e681731c1ea"
+      ]
+    },
+    {
+      "ref": "581e7b18-112a-4b53-98cc-9b6655712cdb",
+      "dependsOn": [
+        "aa44d511-b26a-4e6e-bdcb-10bda87a83af"
+      ]
+    }
+  ]
+}

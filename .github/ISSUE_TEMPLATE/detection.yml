@@ -1,0 +1,32 @@
+name: Wrong or missing detection
+description: An algorithm, key or setting is missed, wrong or reported twice
+labels: [detection]
+body:
+  - type: textarea
+    id: source
+    attributes:
+      label: Source code
+      description: The smallest file that shows it, with its imports. Do not paste keys or private code.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+      description: For example, one component `AES-256-GCM` on line 12.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What gerion-cbom reported
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `gerion-cbom --version`
+    validations:
+      required: true

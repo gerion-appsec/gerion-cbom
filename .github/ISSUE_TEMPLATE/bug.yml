@@ -1,0 +1,15 @@
+name: Other problem or idea
+description: An error, a confusing result or something you need
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, or what do you need?
+      description: For an error, include the command and its full output.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version and system
+      description: Output of `gerion-cbom --version`, Python version and operating system

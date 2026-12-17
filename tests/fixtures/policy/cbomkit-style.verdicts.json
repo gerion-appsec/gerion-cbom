@@ -1,0 +1,69 @@
+{
+  "deny": [
+    {
+      "bom-ref": "6c2f6f0e-8a4d-4c55-9d0b-1f2a3b4c5d03",
+      "index": 2,
+      "reason": "Classical public-key algorithm by name; Shor's algorithm breaks it",
+      "rule": "asymmetric_quantum_safe"
+    },
+    {
+      "bom-ref": "6c2f6f0e-8a4d-4c55-9d0b-1f2a3b4c5d04",
+      "index": 3,
+      "reason": "Linked to a quantum-vulnerable algorithm",
+      "rule": "linked_algorithm"
+    },
+    {
+      "bom-ref": null,
+      "index": 5,
+      "reason": "Classical public-key algorithm by name; Shor's algorithm breaks it",
+      "rule": "asymmetric_quantum_safe"
+    }
+  ],
+  "verdicts": [
+    {
+      "bom-ref": "6c2f6f0e-8a4d-4c55-9d0b-1f2a3b4c5d01",
+      "deadline": null,
+      "index": 0,
+      "reason": "Symmetric or hash primitive: outside this public-key policy",
+      "requirement": "Outside public-key policy",
+      "result": "na",
+      "rule": "asymmetric_quantum_safe"
+    },
+    {
+      "bom-ref": "6c2f6f0e-8a4d-4c55-9d0b-1f2a3b4c5d02",
+      "deadline": null,
+      "index": 1,
+      "reason": "Symmetric or hash primitive: outside this public-key policy",
+      "requirement": "Outside public-key policy",
+      "result": "na",
+      "rule": "asymmetric_quantum_safe"
+    },
+    {
+      "bom-ref": "6c2f6f0e-8a4d-4c55-9d0b-1f2a3b4c5d03",
+      "deadline": null,
+      "index": 2,
+      "reason": "Classical public-key algorithm by name; Shor's algorithm breaks it",
+      "requirement": "NIST FIPS 203/204/205: migrate to post-quantum public-key cryptography",
+      "result": "quantum-vulnerable",
+      "rule": "asymmetric_quantum_safe"
+    },
+    {
+      "bom-ref": "6c2f6f0e-8a4d-4c55-9d0b-1f2a3b4c5d04",
+      "deadline": null,
+      "index": 3,
+      "reason": "Linked to a quantum-vulnerable algorithm",
+      "requirement": "Replace linked material together with its quantum-vulnerable algorithm",
+      "result": "quantum-vulnerable",
+      "rule": "linked_algorithm"
+    },
+    {
+      "bom-ref": null,
+      "deadline": null,
+      "index": 5,
+      "reason": "Classical public-key algorithm by name; Shor's algorithm breaks it",
+      "requirement": "NIST FIPS 203/204/205: migrate to post-quantum public-key cryptography",
+      "result": "quantum-vulnerable",
+      "rule": "asymmetric_quantum_safe"
+    }
+  ]
+}
