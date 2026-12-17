@@ -1007,7 +1007,7 @@ impl PythonAnalysis<'_> {
             call_node,
             Emission {
                 symbol,
-                name: "JWS".into(),
+                name: format!("{}signature", crate::finding::UNRESOLVED_PREFIX),
                 props,
                 parent: None,
                 provider,

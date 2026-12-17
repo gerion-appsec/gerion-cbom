@@ -75,9 +75,9 @@ class Use {
 # unsigned literals; 23: a variable memory leaves the bare variant; 24-25: a parameter or a
 # branch is no variant; 26: the AES-KDF parameters are not reported.
 EXPECTED = {
-    11: {"CHACHA20"},
+    11: {"ChaCha20"},
     12: {"Salsa20"},
-    13: {"TWOFISH"},
+    13: {"Twofish"},
     15: {"Argon2id-1024-2-1"},
     16: {"Argon2d"},
     18: {"Argon2d-32768-8-2"},
@@ -192,7 +192,7 @@ def test_vendored_kotpass_ports_in_their_own_package(tmp_path: Path) -> None:
         tmp_path,
         {"kotpass/engines/Engines.kt": ENGINES, "app/use/Use.kt": USE_KOTLIN},
     )
-    assert _asset_lines(bom, "Engines.kt") == {8: {"BLAKE2B"}}
+    assert _asset_lines(bom, "Engines.kt") == {8: {"BLAKE2b"}}
     assert _asset_lines(bom, "Use.kt") == EXPECTED
     libraries = {c["name"] for c in bom["components"] if c["type"] == "library"}
     # The engines are declared by the project; `KdfParameters` is not, so it stays a library.

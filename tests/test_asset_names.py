@@ -54,7 +54,7 @@ JCA_NAMES = {
     9: "AES-CBC-PKCS5",
     10: "AES-CBC",
     11: "AES-CTR",
-    12: "BLOWFISH-CBC-NoPadding",
+    12: "Blowfish-CBC-NoPadding",
     13: "RSA-PKCS1-1.5",
     14: "RSA",
     15: "XDH",
@@ -71,7 +71,7 @@ JCA_NAMES = {
     26: "HMAC-RIPEMD-160",
     27: "HMAC-SHA-256",
     28: "PBEWithMD5AndDES",
-    29: "CHACHA20",
+    29: "ChaCha20",
 }
 
 BC = """\
@@ -161,7 +161,7 @@ def test_classical_and_post_quantum_families(tmp_path: Path) -> None:
     assert "parameterSetIdentifier" not in properties(components, "ECDH")["algorithmProperties"]
     assert properties(components, "HSS/LMS")["algorithmProperties"]["algorithmFamily"] == "LMS"
     # The ChaCha20-Poly1305 OID belongs to the AEAD, not to ChaCha20 alone.
-    assert "oid" not in properties(components, "CHACHA20")
+    assert "oid" not in properties(components, "ChaCha20")
 
 
 def test_aes_oid_names_a_mode_only_when_it_has_one(tmp_path: Path) -> None:
@@ -189,7 +189,7 @@ def test_jca_ecdsa_names_state_no_curve(tmp_path: Path) -> None:
 
 
 def test_bouncy_castle_wrappers_are_one_asset(tmp_path: Path) -> None:
-    assert by_line(scan(tmp_path, {"Bc.java": BC})) == {8: {"TWOFISH-CBC"}, 9: {"AES-CTR"}}
+    assert by_line(scan(tmp_path, {"Bc.java": BC})) == {8: {"Twofish-CBC"}, 9: {"AES-CTR"}}
 
 
 def test_pyca_reports_a_consumed_object_once(tmp_path: Path) -> None:
@@ -238,3 +238,35 @@ def test_algorithm_enums_need_the_library(tmp_path: Path) -> None:
         for o in c["evidence"]["occurrences"]
     }
     assert sites == {("Jwt.java", 4, "HMAC-SHA-256")}
+
+
+def test_names_use_the_registry_spelling(tmp_path: Path) -> None:
+    source = (
+        "import java.security.*;\n"
+        "class R {\n"
+        "  void f() throws Exception {\n"
+        '    Signature.getInstance("SHA1withDSA");\n'
+        '    Signature.getInstance("RSASSA-PSS");\n'
+        '    KeyAgreement.getInstance("X25519");\n'
+        '    MessageDigest.getInstance("WHIRLPOOL");\n'
+        "  }\n"
+        "}\n"
+    )
+    names = by_line(scan(tmp_path, {"R.java": source}))
+    assert names == {4: {"DSA-SHA-1"}, 5: {"RSA-PSS"}, 6: {"x25519"}, 7: {"Whirlpool"}}
+
+
+def test_ssh_hybrid_key_exchanges_are_named_as_hybrids(tmp_path: Path) -> None:
+    source = (
+        "import asyncssh\n"
+        "asyncssh.listen('', 22, kex_algs=['mlkem768x25519-sha256',\n"
+        "    'mlkem768nistp256-sha256', 'mlkem1024nistp384-sha384', 'curve448-sha512'])\n"
+    )
+    names = {c["name"] for c in algorithms(scan(tmp_path, {"server.py": source}))}
+    assert names == {"X25519MLKEM768", "SecP256r1MLKEM768", "SecP384r1MLKEM1024", "x448"}
+
+
+def test_pyjwt_algorithm_chosen_at_runtime_is_unresolved(tmp_path: Path) -> None:
+    source = "import jwt\nfrom config import ALG\njwt.encode(p, k, algorithm=ALG)\n"
+    names = {c["name"] for c in algorithms(scan(tmp_path, {"t.py": source}))}
+    assert names == {"unresolved-signature"}
