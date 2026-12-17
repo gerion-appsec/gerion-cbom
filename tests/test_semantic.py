@@ -144,7 +144,7 @@ def test_pqc_parameter_sets_and_unknowns(tmp_path):
             'SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");',
             "PBKDF2-SHA-256",
         ),
-        ("PrivateKey key = null;", 'KeyAgreement.getInstance("X25519");', "X25519"),
+        ("PrivateKey key = null;", 'KeyAgreement.getInstance("X25519");', "x25519"),
         ("KeyPair pair = null;", 'Cipher.getInstance("RSA");', "RSA"),
     ],
 )
@@ -517,7 +517,7 @@ def test_java_shiro_and_spring_crypto_services(
     )
     assert "AES-256-GCM" in algos
     assert algos["AES-256-GCM"]["primitive"] == "ae"
-    assert "BLOWFISH" in algos
+    assert "Blowfish" in algos
     assert "SHA-256" in algos
     assert "Argon2id" in algos
     assert "Argon2id-4096-3-1" in algos

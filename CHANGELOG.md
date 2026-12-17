@@ -6,14 +6,17 @@ Changes that a user can notice. The format follows [Keep a Changelog](https://ke
 
 ### Changed
 
+- Names use the spelling of the CycloneDX cryptography registry: `ChaCha20`, `Poly1305`, `Blowfish`, `Twofish`, `BLAKE2b-256`, `Whirlpool`, `ElGamal`, `x25519`, `x448`. RSASSA-PSS without a digest is `RSA-PSS`.
+- A pyjwt call whose algorithm is chosen at runtime gives `unresolved-signature`, like every other unresolved choice, instead of `JWS`.
 - No two components share a name. A block cipher's name carries its mode, and its padding where the CycloneDX registry has room for one: `3DES-CBC`, `3DES-CTR`, `AES-256-CBC-PKCS5`, `AES-CBC-NoPadding`. Fernet's cipher is `AES-128-CBC-PKCS7`.
 - RSA encryption with PKCS #1 v1.5 padding is `RSA-PKCS1-1.5`, the registry name, from JCA strings, Bouncy Castle, Spring Security, pyca, PyCryptodome and JOSE alike.
 - JCA and X.509 ECDSA signatures name the digest only: `SHA256withECDSA` is `ECDSA-SHA-256`, with the curve added when the key gives it. They were reported on a guessed curve, `ECDSA-P-256-SHA-256`, whatever the key.
-- JCA signature names that the catalog does not list use the registry spelling: `SHA3-256withECDSA` is `ECDSA-SHA3-256`, `SHA256withDSA` is `DSA-SHA-256`.
+- JCA signature names use the registry spelling: `SHA3-256withECDSA` is `ECDSA-SHA3-256`, `SHA1withDSA` is `DSA-SHA-1`.
 - `check` classifies `ML-KEM` and `ML-DSA` without a parameter set as quantum-safe, except with `--profile cnsa-2.0`, and `PBEWithMD5AndDES` and the other JCA password-based schemes with DES, RC2, RC4, MD2 or MD5 as weak.
 
 ### Fixed
 
+- The SSH hybrid key exchanges `mlkem768x25519-sha256`, `mlkem768nistp256-sha256` and `mlkem1024nistp384-sha384` are reported as hybrids, `X25519MLKEM768`, `SecP256r1MLKEM768` and `SecP384r1MLKEM1024`. The first was reported as ML-KEM-768 alone, and the other two were missing. `curve448-sha512` and the Diffie-Hellman groups 15 and 17 are recognised.
 - `XDH`, the JCA name of X25519 and X448 key agreement, and `ECMQV` are classical key agreement, and `check` reports them as quantum-vulnerable instead of unknown.
 - A cipher that `Cipher(algorithms.AES(key), modes.CBC(iv))` or a Bouncy Castle wrapper (`new CBCBlockCipher(new AESEngine())`) takes is reported once, with its mode. The CTR, OFB and CFB wrappers of Bouncy Castle are recognised.
 - pyca `private_key.sign(data, ec.ECDSA(hashes.SHA256()))` is one signature with its digest and the key's curve, `ECDSA-P-384-SHA-256`.

@@ -189,9 +189,10 @@ mod tests {
             ),
             ("SHA1withRSA", "RSA-PKCS1-1.5-SHA-1", "1.2.840.113549.1.1.5"),
             ("MD5withRSA", "RSA-PKCS1-1.5-MD5", "1.2.840.113549.1.1.4"),
-            ("SHA1withDSA", "SHA1withDSA", "1.2.840.10040.4.3"),
-            ("SHA224withDSA", "SHA224withDSA", "2.16.840.1.101.3.4.3.1"),
-            ("SHA256withDSA", "SHA256withDSA", "2.16.840.1.101.3.4.3.2"),
+            // The registry names DSA signatures `DSA-{hash}`.
+            ("SHA1withDSA", "DSA-SHA-1", "1.2.840.10040.4.3"),
+            ("SHA224withDSA", "DSA-SHA-224", "2.16.840.1.101.3.4.3.1"),
+            ("SHA256withDSA", "DSA-SHA-256", "2.16.840.1.101.3.4.3.2"),
         ];
 
         for (raw, expected_name, expected_oid) in cases {

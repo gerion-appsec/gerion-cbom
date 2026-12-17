@@ -238,13 +238,14 @@ def test_jwt_default_unresolved_none_and_unverified(
     )
     bom = scan_and_validate(tmp_path, version, schema)
     algos = algorithms_by_name(bom)
-    assert set(algos.keys()) == {"HMAC-SHA-256", "JWS"}
+    # An algorithm chosen at runtime is `unresolved-signature`, as everywhere else.
+    assert set(algos.keys()) == {"HMAC-SHA-256", "unresolved-signature"}
 
     # PyJWT default HS256 when omitted
     assert algos["HMAC-SHA-256"]["evidence"]["identity"][0]["confidence"] == 0.8
 
-    # Unresolved algorithm=ALG -> JWS confidence 0.4, additionalContext names ALG
-    jws = algos["JWS"]
+    # Unresolved algorithm=ALG -> confidence 0.4, additionalContext names ALG
+    jws = algos["unresolved-signature"]
     assert jws["cryptoProperties"]["algorithmProperties"]["primitive"] == "signature"
     assert "oid" not in jws["cryptoProperties"]
     assert jws["evidence"]["identity"][0]["confidence"] == 0.4
@@ -341,9 +342,9 @@ def test_references_identifiers_pyca_mlkem_and_pynacl(
     assert "AES-256-CTR" in algos
     assert "AES-256-GCM" in algos
     assert "HMAC-SHA-384" not in algos  # assert statement ignored
-    assert "X25519" in algos
+    assert "x25519" in algos
     assert (
-        "keyderive" in algos["X25519"]["cryptoProperties"]["algorithmProperties"]["cryptoFunctions"]
+        "keyderive" in algos["x25519"]["cryptoProperties"]["algorithmProperties"]["cryptoFunctions"]
     )
     assert "RSA-PSS-SHA-256" in algos
     assert "ML-KEM-768" in algos

@@ -1057,8 +1057,8 @@ pub fn registry_entry(clean_name: &str) -> Option<CatalogEntry> {
                 nist_quantum_security_level: Some(0),
             },
         )),
-        "SHA1WITHDSA" => Some((
-            "SHA1withDSA".to_string(),
+        "SHA1WITHDSA" | "DSA-SHA-1" => Some((
+            "DSA-SHA-1".to_string(),
             CryptoType::Algorithm {
                 oid: "1.2.840.10040.4.3",
                 primitive: "signature",
@@ -1068,8 +1068,8 @@ pub fn registry_entry(clean_name: &str) -> Option<CatalogEntry> {
                 nist_quantum_security_level: Some(0),
             },
         )),
-        "SHA224WITHDSA" => Some((
-            "SHA224withDSA".to_string(),
+        "SHA224WITHDSA" | "DSA-SHA-224" => Some((
+            "DSA-SHA-224".to_string(),
             CryptoType::Algorithm {
                 oid: "2.16.840.1.101.3.4.3.1",
                 primitive: "signature",
@@ -1079,8 +1079,8 @@ pub fn registry_entry(clean_name: &str) -> Option<CatalogEntry> {
                 nist_quantum_security_level: Some(0),
             },
         )),
-        "SHA256WITHDSA" => Some((
-            "SHA256withDSA".to_string(),
+        "SHA256WITHDSA" | "DSA-SHA-256" => Some((
+            "DSA-SHA-256".to_string(),
             CryptoType::Algorithm {
                 oid: "2.16.840.1.101.3.4.3.2",
                 primitive: "signature",

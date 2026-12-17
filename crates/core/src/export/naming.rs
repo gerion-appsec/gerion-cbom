@@ -206,7 +206,47 @@ fn name_block_cipher(finding: &mut Finding) {
     }
 }
 
+/// Names that the `CycloneDX` cryptography registry spells in mixed or lower case, by their
+/// upper-case spelling.
+const REGISTRY_SPELLINGS: [(&str, &str); 13] = [
+    ("BLAKE2B", "BLAKE2b"),
+    ("BLAKE2S", "BLAKE2s"),
+    ("BLOWFISH", "Blowfish"),
+    ("CHACHA20", "ChaCha20"),
+    ("ELGAMAL", "ElGamal"),
+    ("POLY1305", "Poly1305"),
+    ("SERPENT", "Serpent"),
+    ("SIPHASH", "SipHash"),
+    ("SKIPJACK", "Skipjack"),
+    ("TWOFISH", "Twofish"),
+    ("WHIRLPOOL", "Whirlpool"),
+    ("X25519", "x25519"),
+    ("X448", "x448"),
+];
+
+/// Spell a name as the registry does, whichever library or spelling the code used:
+/// `TWOFISH-CBC` is `Twofish-CBC`, `RSASSA-PSS` (the family) is `RSA-PSS`.
+pub(super) fn registry_spelling(name: &str) -> String {
+    let upper = name.to_ascii_uppercase();
+    if let Some(rest) = upper.strip_prefix("RSASSA-PSS")
+        && (rest.is_empty() || rest.starts_with('-'))
+    {
+        return format!("RSA-PSS{}", &name["RSASSA-PSS".len()..]);
+    }
+    name.split('-')
+        .map(|part| {
+            let upper = part.to_ascii_uppercase();
+            REGISTRY_SPELLINGS
+                .iter()
+                .find(|(key, _)| *key == upper)
+                .map_or(part, |(_, spelling)| spelling)
+        })
+        .collect::<Vec<_>>()
+        .join("-")
+}
+
 pub(super) fn normalize_algorithm_for_version(finding: &mut Finding, version: CycloneDxVersion) {
+    finding.name = registry_spelling(&finding.name);
     name_block_cipher(finding);
     if let Some(size) = finding
         .name
