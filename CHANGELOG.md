@@ -6,6 +6,8 @@ Changes that a user can notice. The format follows [Keep a Changelog](https://ke
 
 ### Changed
 
+- A key's name always states its type: `RSA-2048-private-key`, `RSA-2048-public-key`, `AES-256-secret-key`. A key of known size was named like its algorithm (`RSA-2048`), so a private key, a public key and the algorithm could share one name.
+
 - Names use the spelling of the CycloneDX cryptography registry: `ChaCha20`, `Poly1305`, `Blowfish`, `Twofish`, `BLAKE2b-256`, `Whirlpool`, `ElGamal`, `x25519`, `x448`. RSASSA-PSS without a digest is `RSA-PSS`.
 - A pyjwt call whose algorithm is chosen at runtime gives `unresolved-signature`, like every other unresolved choice, instead of `JWS`.
 - No two components share a name. A block cipher's name carries its mode, and its padding where the CycloneDX registry has room for one: `3DES-CBC`, `3DES-CTR`, `AES-256-CBC-PKCS5`, `AES-CBC-NoPadding`. Fernet's cipher is `AES-128-CBC-PKCS7`.

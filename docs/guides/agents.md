@@ -70,7 +70,7 @@ It worked if you see `exit 4` (assets were denied, which is expected) and exactl
 <!-- sample:verdicts -->
 ```text
 quantum-vulnerable	algorithm	RSA-3072
-quantum-vulnerable	related-crypto-material	RSA-3072
+quantum-vulnerable	related-crypto-material	RSA-3072-private-key
 unknown	algorithm	unresolved-hash
 weak	algorithm	MD5
 weak	algorithm	random

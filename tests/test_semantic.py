@@ -288,7 +288,7 @@ def test_algorithm_ref_present_in_both_schemas(tmp_path, version, schema):
     assert material["size"] == 2048
     assert material["algorithmRef"] == rsa_comp["bom-ref"]
     assert key_comp["bom-ref"] == "crypto/private-key/rsa-2048"
-    assert key_comp["name"] == "RSA-2048"
+    assert key_comp["name"] == "RSA-2048-private-key"
 
 
 def test_fernet_provides_its_two_algorithms(tmp_path: Path) -> None:
