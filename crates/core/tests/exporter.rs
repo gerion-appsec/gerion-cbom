@@ -123,7 +123,8 @@ fn export_bom_handles_versions_links_and_coverage_without_filesystem() {
             })
             .expect("algorithm component");
         let algo_ref = algo.bom_ref.as_deref().expect("algorithm bom-ref");
-        assert_eq!(algo_ref, "crypto/algorithm/aes-256@2.16.840.1.101.3.4.1.42");
+        // AES-256 without a mode has the AES OID: the arc .42 is AES-256-CBC.
+        assert_eq!(algo_ref, "crypto/algorithm/aes-256@2.16.840.1.101.3.4.1");
         let algo_props = algo
             .crypto_properties
             .as_ref()

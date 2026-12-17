@@ -372,7 +372,7 @@ def test_android_keystore_spec_and_androidx_security(tmp_path: Path) -> None:
     assert found["key:AES-256"] == [34]
     assert {12, 16, 17}.issubset(found["AES-256-GCM"])
     # KeyProperties constants fold into a transformation.
-    assert found["AES-CBC"] == [21]
+    assert found["AES-CBC-PKCS7"] == [21]
     # The master key, its scheme, the preference schemes and the file scheme.
     assert {22, 23, 25, 30, 32, 33}.issubset(found["AES-256-GCM"])
     assert found["AES-256-SIV"] == [25, 29]

@@ -55,7 +55,7 @@ class Crypto {
 @pytest.mark.parametrize("version", ["1.6", "1.7"])
 def test_record_example_field_and_parameter(tmp_path: Path, version: str) -> None:
     occ = _occurrences(_scan(tmp_path, {"Crypto.java": CRYPTO}, version))
-    assert set(occ[("Crypto.java", 6)]) == {"AES-CBC"}
+    assert set(occ[("Crypto.java", 6)]) == {"AES-CBC-PKCS5"}
     assert set(occ[("Crypto.java", 7)]) == {"DES"}
     des = occ[("Crypto.java", 7)]["DES"]
     assert des["additionalContext"] == "called from Crypto.java:8"

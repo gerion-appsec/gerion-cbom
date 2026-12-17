@@ -19,6 +19,13 @@ pub(crate) fn family(name: &str) -> Option<&'static str> {
         {
             "SHA-2"
         }
+        // Without a digest, `RSA-PKCS1-1.5[-{keyLength}]` is the encryption scheme.
+        s if s.strip_prefix("RSA-PKCS1-1.5").is_some_and(|rest| {
+            rest.is_empty() || rest[1..].bytes().all(|b| b.is_ascii_digit())
+        }) =>
+        {
+            "RSAES-PKCS1"
+        }
         s if s.ends_with("WITHRSA") || s.starts_with("RSA-PKCS1-1.5-") => "RSASSA-PKCS1",
         s if s.starts_with("RSASSA-PSS") || s.starts_with("RSA-PSS") => "RSASSA-PSS",
         "RSASSA-PKCS1" => "RSASSA-PKCS1",
@@ -34,7 +41,7 @@ pub(crate) fn family(name: &str) -> Option<&'static str> {
         "AESGCM" | "AESCCM" | "AESOCB3" => "AES",
         "CHACHA20POLY1305" => "ChaCha20",
         "EDDSA" | "ED25519" | "ED448" => "EdDSA",
-        "X25519" | "X448" => "ECDH",
+        "X25519" | "X448" | "XDH" => "ECDH",
 
         _ => match base {
             "ARGON2ID" | "ARGON2I" | "ARGON2D" => "Argon2",
@@ -45,6 +52,8 @@ pub(crate) fn family(name: &str) -> Option<&'static str> {
             "DSA" => "DSA",
             "CMAC" => "CMAC",
             "ECDH" => "ECDH",
+            "ECMQV" => "MQV",
+            "HSS" | "LMS" => "LMS",
             "ECDSA" => "ECDSA",
             "ECIES" => "ECIES",
             "PBKDF2" => "PBKDF2",

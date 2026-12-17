@@ -295,9 +295,10 @@ def test_fernet_provides_its_two_algorithms(tmp_path: Path) -> None:
     (tmp_path / "example.py").write_text("from cryptography.fernet import Fernet as F\nF(key)\n")
     bom = json.loads(gerion_cbom.scan_directory(str(tmp_path), spec_version="1.7"))
     algorithms = {c["name"]: c for c in bom["components"] if c.get("cryptoProperties")}
-    assert algorithms.keys() == {"AES-128-CBC", "HMAC-SHA-256"}
+    assert algorithms.keys() == {"AES-128-CBC-PKCS7", "HMAC-SHA-256"}
     assert (
-        algorithms["AES-128-CBC"]["cryptoProperties"]["algorithmProperties"]["padding"] == "pkcs7"
+        algorithms["AES-128-CBC-PKCS7"]["cryptoProperties"]["algorithmProperties"]["padding"]
+        == "pkcs7"
     )
     for component in algorithms.values():
         [occurrence] = component["evidence"]["occurrences"]
@@ -509,7 +510,7 @@ def test_java_shiro_and_spring_crypto_services(
     ]
     algos = {c["name"]: c["cryptoProperties"]["algorithmProperties"] for c in algo_components}
     assert any(
-        c["name"] == "AES-256-CBC"
+        c["name"] == "AES-256-CBC-PKCS5"
         and c["cryptoProperties"]["algorithmProperties"].get("mode") == "cbc"
         and c["cryptoProperties"]["algorithmProperties"].get("padding") == "pkcs5"
         for c in algo_components

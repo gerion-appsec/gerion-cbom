@@ -127,7 +127,7 @@ pub fn lookup_jwa(id: &str) -> Option<StandardIdentifier> {
         "EdDSA" => StandardIdentifier::new("jwa", "Ed25519", "signature", "ED25519"),
 
         // JWE Key Management
-        "RSA1_5" => StandardIdentifier::new("jwa", "RSAES-PKCS1", "pke", "RSA"),
+        "RSA1_5" => StandardIdentifier::new("jwa", "RSA-PKCS1-1.5", "pke", "RSA"),
         "RSA-OAEP" => StandardIdentifier::new("jwa", "RSA-OAEP", "pke", "RSA-OAEP"),
         "RSA-OAEP-256" => StandardIdentifier::new("jwa", "RSA-OAEP-SHA-256", "pke", "RSA-OAEP"),
         "RSA-OAEP-384" => StandardIdentifier::new("jwa", "RSA-OAEP-SHA-384", "pke", "RSA-OAEP"),

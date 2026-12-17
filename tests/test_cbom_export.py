@@ -356,5 +356,7 @@ def test_aes_mode_identity_merges_across_handlers(tmp_path: Path) -> None:
     by_name = {c["name"]: c for c in bom["components"]}
     [gcm] = [c for c in bom["components"] if c["name"] == "AES-GCM"]
     assert gcm["cryptoProperties"]["algorithmProperties"]["algorithmFamily"] == "AES"
-    assert gcm["cryptoProperties"]["oid"] == by_name["AES"]["cryptoProperties"]["oid"]
+    assert gcm["cryptoProperties"]["oid"] == "2.16.840.1.101.3.4.1"
     assert {o["location"] for o in gcm["evidence"]["occurrences"]} == {"Factory.java", "example.py"}
+    # The cipher that `Cipher(...)` takes is the same asset, not a second one without a mode.
+    assert "AES" not in by_name

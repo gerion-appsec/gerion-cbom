@@ -102,8 +102,9 @@ def test_cross_language_base_property_parity() -> None:
         )
     )
     aes256 = next(f for f in java_aes256 if f["name"] == "AES-256")
+    # The NIST arcs under AES name a mode too (.42 is AES-256-CBC): without one, the AES OID.
     assert _base_algo_props(aes256) == (
-        "2.16.840.1.101.3.4.1.42",
+        "2.16.840.1.101.3.4.1",
         "block-cipher",
         "256",
         ["encrypt", "decrypt"],

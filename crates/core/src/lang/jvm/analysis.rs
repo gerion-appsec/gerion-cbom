@@ -118,6 +118,31 @@ impl<'a, S: JvmSyntax> JvmAnalysis<'a, S> {
             .any(|p| p == prefix || p.starts_with(&format!("{prefix}.")))
     }
 
+    /// Whether the class path `path` names a class of jjwt or Spring Security's JOSE support,
+    /// whose algorithm enums the syntactic pass matches by their bare name: written in full,
+    /// imported by name or by wildcard, or in the file's own package.
+    pub(in crate::lang) fn is_jose_enum_owner(&self, path: &str) -> bool {
+        [
+            "io.jsonwebtoken",
+            "org.springframework.security.oauth2.jose",
+        ]
+        .iter()
+        .any(|package| {
+            let head = path.split('.').next().unwrap_or(path);
+            path.starts_with(&format!("{package}."))
+                || self.has_wildcard(package)
+                || self.java.imports.iter().any(|import| {
+                    import.starts_with(&format!("{package}."))
+                        && import.ends_with(&format!(".{head}"))
+                })
+                || self
+                    .java
+                    .project
+                    .package_name()
+                    .is_some_and(|p| p == *package || p.starts_with(&format!("{package}.")))
+        })
+    }
+
     /// Whether the file imports anything from `package` (a single name or a wildcard).
     pub(in crate::lang) fn imports_from(&self, package: &str) -> bool {
         self.has_wildcard(package)
