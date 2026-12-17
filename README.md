@@ -8,9 +8,9 @@
 
 **Find out which cryptography your code uses, what is already broken and what a quantum computer will break.**
 
-gerion-cbom reads Java, Kotlin and Python source and writes a Cryptographic Bill of Materials (CBOM): every algorithm, key, certificate, TLS setting and crypto library, with the file and line where it appears. The output is standard [CycloneDX 1.6 or 1.7](https://cyclonedx.org/specification/overview/) JSON.
+![gerion-cbom scans a GitHub repository, lists its algorithms and rates them against the post-quantum policy](https://raw.githubusercontent.com/gerion-appsec/gerion-cbom/develop/docs/images/demo.gif)
 
-Use it to answer:
+gerion-cbom reads Java, Kotlin and Python source and writes a Cryptographic Bill of Materials (CBOM): every algorithm, key, certificate, TLS setting and crypto library, with the file and line where it appears. The output is standard [CycloneDX 1.6 or 1.7](https://cyclonedx.org/specification/overview/) JSON.
 
 - **What is broken today?** MD5, DES, short RSA keys, TLS 1.0, tokens made with a predictable random generator.
 - **What must migrate, and by when?** RSA and elliptic curves, with the dates of NIST IR 8547 or CNSA 2.0.
@@ -20,15 +20,17 @@ It only reads: nothing in the scanned project is built or executed, and a local 
 
 > **Using an AI agent?** Ask it to follow [docs/guides/agents.md](docs/guides/agents.md): it installs the tool, verifies it on a known sample, scans your project and explains the result.
 
-## Features
+## Contents
 
-- **Follows values.** An algorithm name is traced through constants, fields, parameters and other files, not only read from literals.
-- **Reads files too.** Certificates, keys and keystores, TLS settings of Spring, nginx and Apache, and library versions from Maven, Gradle and Python manifests. Key bytes and passwords are never written.
-- **Checks against a policy.** Default, NIST IR 8547 and CNSA 2.0 profiles, with exit codes and SARIF for CI.
-- **Offline viewer.** One HTML file with the inventory, a migration plan, the dependency graph and a comparison of two CBOMs.
-- **Reproducible.** With `SOURCE_DATE_EPOCH` set, the same tree gives the same bytes.
+- [Install](#install)
+- [Usage](#usage)
+- [What it finds](#what-it-finds)
+- [Limitations](#limitations)
+- [Documentation](#documentation)
+- [Contributing](#contributing)
+- [License](#license)
 
-## Installation
+## Install
 
 With Python 3.12 or later, in a virtual environment:
 
@@ -39,46 +41,45 @@ gerion-cbom --version
 
 There are wheels for Linux with glibc (x86-64 and ARM), macOS and Windows (x86-64). On other platforms pip builds from source, which needs [rustup](https://rustup.rs/) and a C compiler. To install a checkout, run `python -m pip install .` in it.
 
-## Quick start
+## Usage
+
+### Scan
 
 ```bash
-# Scan a project and write cbom.json
+# A local project: writes cbom.json and prints a summary
 gerion-cbom /path/to/project
 
-# Scan a remote Git repository at a tag, branch or commit
+# A remote Git repository, at a tag, branch or commit
 gerion-cbom scan https://github.com/org/repo@v2.1.0 -o repo.cbom.json
+```
 
-# Check the result against the post-quantum policy
+### Check against a policy
+
+```bash
 gerion-cbom check cbom.json --profile nist-ir-8547
+```
 
-# Explore it in the browser
+Each asset gets a verdict:
+
+| Verdict | Meaning | Fails the check |
+| --- | --- | --- |
+| `weak` | Broken today, without a quantum computer | yes |
+| `quantum-vulnerable` | Breakable by a quantum computer, or below the profile's parameters | yes |
+| `unknown` | Not identified: review the occurrence | no |
+| `quantum-safe` | Meets the profile | no |
+| `na` | Not judged by the profile | no |
+
+The profiles are `default`, `nist-ir-8547` and `cnsa-2.0`. `check` exits 4 when an asset fails, writes SARIF for code scanning, and accepts CycloneDX JSON from other tools too. See [Check cryptography in CI](docs/guides/ci.md).
+
+### Explore
+
+```bash
 gerion-cbom view cbom.json
 ```
 
-The scan prints a summary:
+Opens one offline HTML file with the inventory, a migration plan, the dependency graph and a comparison of two CBOMs.
 
-```
-Scanning: /home/user/projects/myapp
-Complete in 0.05s — BOM written to cbom.json
-Files scanned: 2  Failed: 0  Traversal errors: 0
-                             Detected Cryptographic Assets
-┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ Asset Name                        ┃ Type                    ┃ OID                    ┃
-┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━┩
-│ AES-GCM                           │ algorithm               │ 2.16.840.1.101.3.4.1   │
-│ MD5                               │ algorithm               │ 1.2.840.113549.2.5     │
-│ RSA-3072                          │ algorithm               │ 1.2.840.113549.1.1.1   │
-│ SHA-256                           │ algorithm               │ 2.16.840.1.101.3.4.2.1 │
-│ RSA-3072                          │ related-crypto-material │ N/A                    │
-│ Java Cryptography Extension (JCE) │ library                 │ N/A                    │
-│ pyca/cryptography                 │ library                 │ N/A                    │
-└───────────────────────────────────┴─────────────────────────┴────────────────────────┘
-Total: 7 components
-```
-
-`check` then rates each asset as `weak`, `quantum-vulnerable`, `quantum-safe`, `unknown` or `na`, and exits 4 if any is weak or quantum-vulnerable. It accepts CycloneDX JSON from other tools too.
-
-From Python:
+### From Python
 
 ```python
 import json
@@ -88,7 +89,14 @@ bom = json.loads(gerion_cbom.scan_directory("/path/to/project"))
 report = gerion_cbom.policy.evaluate_bom(bom, profile="nist-ir-8547")
 ```
 
-## Supported languages and libraries
+## What it finds
+
+- **Algorithms where the code uses them.** A name is traced through constants, fields, parameters and other files, not only read from literals.
+- **Names from the CycloneDX registry.** `AES-256-GCM`, `RSA-PKCS1-1.5-SHA-256`, `ECDSA-P-384-SHA-384`: one component per algorithm, with its mode, padding, digest or curve when the code states them.
+- **Files as well as code.** Certificates, keys and keystores, TLS settings of Spring, nginx and Apache, and library versions from Maven, Gradle and Python manifests. Key bytes and passwords are never written.
+- **Reproducible output.** With `SOURCE_DATE_EPOCH` set, the same tree gives the same bytes.
+
+### Supported languages and libraries
 
 | Language | Libraries recognised from imports |
 | --- | --- |
@@ -115,13 +123,12 @@ New languages are added as plugins; see [Adding a language](docs/development/add
 | Call it from Python or Rust | [API](docs/reference/api.md) |
 | Understand the output | [CBOM format](docs/reference/cbom-format.md) and [policy](docs/reference/policy.md) |
 | Know what is detected | [Java and Kotlin](docs/reference/detection/java-kotlin.md), [Python](docs/reference/detection/python.md), [files and TLS](docs/reference/detection/files-and-tls.md) |
-| Change gerion-cbom | [Contributing](CONTRIBUTING.md), [architecture](docs/development/architecture.md), [adding a language](docs/development/adding-a-language.md) |
 
 Changes between versions are in the [changelog](CHANGELOG.md). To report a vulnerability, see the [security policy](SECURITY.md).
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the development setup, tests and conventions.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the development setup, tests, conventions and [architecture](docs/development/architecture.md).
 
 ## License
 
