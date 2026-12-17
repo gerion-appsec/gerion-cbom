@@ -579,7 +579,7 @@ impl PythonAnalysis<'_> {
                 "Salsa20" => ("Salsa20", "stream-cipher"),
                 "ChaCha20_Poly1305" => ("ChaCha20-Poly1305", "ae"),
                 "PKCS1_OAEP" => ("RSA-OAEP", "pke"),
-                "PKCS1_v1_5" => ("RSAES-PKCS1", "pke"),
+                "PKCS1_v1_5" => ("RSA-PKCS1-1.5", "pke"),
                 _ => return Value::Unknown,
             };
             let mode_arg = self.kw_or_pos(args, "mode", 1);
@@ -1902,7 +1902,7 @@ impl PythonAnalysis<'_> {
             InstanceKind::RsaPkcs1v15 if matches!(operation, "encrypt" | "decrypt") => {
                 let finding = self.algorithm_finding(
                     f,
-                    AlgorithmSpec::new(symbol, "RSAES-PKCS1", "pke").provider(provider),
+                    AlgorithmSpec::new(symbol, "RSA-PKCS1-1.5", "pke").provider(provider),
                 );
                 finding.observe(operation);
                 if let Some((_, Some(bits))) = receiver_key {
@@ -1939,7 +1939,9 @@ impl PythonAnalysis<'_> {
                     (Some("nist/P-384"), Some("SHA-384")) => "ECDSA-P-384-SHA-384",
                     (Some("nist/P-521"), Some("SHA-512")) => "ECDSA-P-521-SHA-512",
                     (Some("secg/secp256k1"), Some("SHA-256")) => "ECDSA-secp256k1-SHA-256",
-                    _ => "ECDSA",
+                    // The exporter adds a known curve to the name (`ECDSA-P-384-SHA-256`).
+                    (_, Some(hash)) => &format!("ECDSA-{hash}"),
+                    (_, None) => "ECDSA",
                 };
                 self.algorithm_finding(
                     f,
@@ -2398,17 +2400,13 @@ impl PythonAnalysis<'_> {
             let algorithm = if name == "new" {
                 new_arg.and_then(|n| {
                     if let Value::Literal(l) = self.value(n) {
-                        Some(l)
+                        Some(python_hash_name(&l))
                     } else {
                         None
                     }
                 })
             } else {
-                Some(if name.starts_with("shake_") {
-                    name.replace('_', "")
-                } else {
-                    name.replace('_', "-")
-                })
+                Some(python_hash_name(name))
             };
             if let Some(a) = algorithm.filter(|a| {
                 matches!(
@@ -2685,7 +2683,7 @@ impl PythonAnalysis<'_> {
             }
             Value::Unknown
         } else if primitive_path.starts_with("hashes.") && leaf != "Hash" {
-            let normalized = leaf.replace('_', "-");
+            let normalized = python_hash_name(leaf);
             if crate::catalog::lookup_algorithm(&normalized.to_uppercase()).is_none() {
                 return Value::Unknown;
             }
@@ -2735,11 +2733,20 @@ impl PythonAnalysis<'_> {
             if let Some(bits) = key_bits {
                 finding.apply_key_size(bits);
             }
-            Value::Algorithm(finding.name.clone())
+            let name = finding.name.clone();
+            // `Cipher(algorithms.AES(key), modes.CBC(iv))` reports the cipher once, with its mode.
+            let idx = self.core.findings.len() - 1;
+            self.record_ref_finding(f, idx);
+            Value::Algorithm(name)
         } else if primitive_path == "ciphers.Cipher" {
             let Some(name) = arg_algo else {
                 return Value::Unknown;
             };
+            for arg in &args {
+                if matches!(self.value(*arg), Value::Algorithm(_)) {
+                    self.consume_refs_in(*arg);
+                }
+            }
             let mode = args.iter().find_map(|a| {
                 if let Value::Mode(m) = self.value(*a) {
                     Some(m)
@@ -2991,6 +2998,9 @@ impl PythonAnalysis<'_> {
                         .curve(curve)
                         .provider(provider.clone()),
                 );
+                // A `sign` or `verify` that takes this scheme reports it in its place.
+                let idx = self.core.findings.len() - 1;
+                self.record_ref_finding(f, idx);
                 Value::Instance(InstanceKind::Ecdsa, arg_algo.unwrap_or_default(), provider)
             } else if leaf == "from_encoded_point" && module == "ec" {
                 self.key(
@@ -3473,4 +3483,21 @@ pub(super) fn emit_django_hasher_findings(loc: &FileLocation, class_path: &str) 
             }
         })
         .collect()
+}
+
+/// The catalog spelling of a Python digest name (`sha512_256`, `SHA3_256`, `shake_128`):
+/// the truncated SHA-512 digests keep their slash.
+fn python_hash_name(name: &str) -> String {
+    let upper = name.to_ascii_uppercase();
+    if let Some(bits) = upper
+        .strip_prefix("SHA512_")
+        .or_else(|| upper.strip_prefix("SHA512-"))
+        && matches!(bits, "224" | "256")
+    {
+        return format!("SHA-512/{bits}");
+    }
+    if upper.starts_with("SHAKE_") {
+        return name.replace('_', "");
+    }
+    name.replace('_', "-")
 }

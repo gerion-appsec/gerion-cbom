@@ -134,7 +134,80 @@ fn named_curve(name: &str) -> Option<&'static str> {
     .find_map(|(prefix, curve)| rest.starts_with(prefix).then_some(curve))
 }
 
+/// The block modes that a registry name may carry, in their name spelling.
+const NAMED_MODES: &[&str] = &["ECB", "CBC", "GCM", "CCM", "CTR", "CFB", "OFB"];
+
+/// Whether the `CycloneDX` registry name of a block-cipher family carries the mode, and then
+/// whether it also carries the padding (`AES[-128][-CBC][-{padding}]`, `3DES[-{keyLength}][-{mode}]`).
+pub(super) fn block_cipher_name_slots(family: &str) -> Option<bool> {
+    match family {
+        "AES" | "Blowfish" | "Twofish" | "CAMELLIA" | "ARIA" | "SEED" | "Serpent" | "SM4"
+        | "Skipjack" => Some(true),
+        "3DES" | "DES" | "IDEA" | "RC2" | "RC5" | "RC6" | "CAST5" | "CAST6" => Some(false),
+        _ => None,
+    }
+}
+
+/// The name spelling of a padding that a name carries. Only a padding that matters for the
+/// mode is named: a stream or authenticated mode does not pad.
+pub(super) fn named_padding<'a>(mode: Option<&str>, padding: Option<&'a str>) -> Option<&'a str> {
+    if !matches!(mode, Some("ecb" | "cbc")) {
+        return None;
+    }
+    match padding? {
+        "pkcs5" => Some("PKCS5"),
+        "pkcs7" => Some("PKCS7"),
+        "raw" => Some("NoPadding"),
+        _ => None,
+    }
+}
+
+/// Add the mode, and the padding when the registry name has room for it, to a block-cipher
+/// name, so that two modes or two paddings of one cipher are two names (`3DES-CBC`,
+/// `AES-256-CBC-PKCS5`). A mode the name states and the properties do not is copied to them.
+fn name_block_cipher(finding: &mut Finding) {
+    let Some(algo) = finding
+        .properties
+        .as_mut()
+        .and_then(|p| p.algorithm_properties.as_mut())
+        .filter(|algo| algo.primitive.as_deref() != Some("unknown"))
+    else {
+        return;
+    };
+    let Some(padding_slot) = crate::family::family(&finding.name).and_then(block_cipher_name_slots)
+    else {
+        return;
+    };
+    let name = &mut finding.name;
+    if algo.mode.is_none() {
+        algo.mode = name
+            .split('-')
+            .find(|part| NAMED_MODES.contains(part))
+            .map(str::to_ascii_lowercase);
+    }
+    let Some(mode) = algo
+        .mode
+        .as_deref()
+        .map(str::to_ascii_uppercase)
+        .filter(|mode| NAMED_MODES.contains(&mode.as_str()))
+    else {
+        return;
+    };
+    if !name.split('-').any(|part| part == mode) {
+        name.push('-');
+        name.push_str(&mode);
+    }
+    if padding_slot
+        && let Some(padding) = named_padding(algo.mode.as_deref(), algo.padding.as_deref())
+        && !name.ends_with(&format!("-{padding}"))
+    {
+        name.push('-');
+        name.push_str(padding);
+    }
+}
+
 pub(super) fn normalize_algorithm_for_version(finding: &mut Finding, version: CycloneDxVersion) {
+    name_block_cipher(finding);
     if let Some(size) = finding
         .name
         .strip_prefix("AES-")
@@ -154,14 +227,6 @@ pub(super) fn normalize_algorithm_for_version(finding: &mut Finding, version: Cy
     }
     if algo.primitive.as_deref() != Some("unknown") {
         let family = crate::family::family(&finding.name);
-        if family == Some("AES") && algo.mode.is_none() {
-            algo.mode = finding.name.rsplit('-').next().and_then(|mode| match mode {
-                "ECB" | "CBC" | "GCM" | "CCM" | "CTR" | "CFB" | "OFB" => {
-                    Some(mode.to_ascii_lowercase())
-                }
-                _ => None,
-            });
-        }
         if matches!(
             family,
             Some(

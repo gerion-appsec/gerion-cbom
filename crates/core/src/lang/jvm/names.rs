@@ -24,7 +24,13 @@ pub fn parse_jca_string(raw_algo: &str) -> Option<(String, CryptoProperties)> {
         .trim()
         .trim_matches('"')
         .trim_matches('\'')
-        .to_uppercase();
+        .to_uppercase()
+        // `SHA512/256withRSA`, `HmacSHA512/224`: the truncated digest, not a mode.
+        .replace("SHA512/", "SHA-512/");
+    // `SHA256withECDSAinP1363Format` only changes how the signature is encoded.
+    let clean = clean
+        .strip_suffix("INP1363FORMAT")
+        .map_or_else(|| clean.clone(), str::to_owned);
 
     if let Some(hash) = clean.strip_prefix("PBKDF2WITHHMAC")
         && !hash.is_empty()
@@ -43,6 +49,45 @@ pub fn parse_jca_string(raw_algo: &str) -> Option<(String, CryptoProperties)> {
         let (_, entry) = lookup_algorithm("RSA-OAEP")?;
         return Some(("RSA-OAEP".into(), build_props(entry, &[])));
     }
+    // `SHA256withRSA/PSS` (Bouncy Castle) is RSASSA-PSS over that digest.
+    if let Some((hash, "RSA/PSS" | "RSAANDMGF1")) = clean.split_once("WITH")
+        && let Some((digest, _)) = lookup_algorithm(hash)
+    {
+        let (_, entry) = lookup_algorithm("RSASSAPSS")?;
+        return Some((format!("RSA-PSS-{digest}"), build_props(entry, &[])));
+    }
+    if let Some(digest) = clean
+        .strip_prefix("HMAC")
+        .filter(|digest| digest.starts_with("SHA-512/"))
+        && let Some((digest, _)) = lookup_algorithm(digest)
+    {
+        let mut props = build_props(lookup_algorithm("HMACSHA512")?.1, &[]);
+        props.oid = None;
+        props
+            .algorithm_properties
+            .as_mut()?
+            .parameter_set_identifier = None;
+        return Some((format!("HMAC-{digest}"), props));
+    }
+    // `AESCMAC`, `DESedeCMAC`: CMAC over that cipher, which a substring match would take for
+    // the cipher itself.
+    if let Some(cipher) = clean.strip_suffix("CMAC").filter(|c| !c.is_empty())
+        && let Some((cipher, _)) = lookup_algorithm(cipher.trim_end_matches('-'))
+    {
+        let (_, entry) = lookup_algorithm("CMAC")?;
+        let cipher = cipher.split('-').next().unwrap_or(&cipher).to_owned();
+        return Some((format!("CMAC-{cipher}"), build_props(entry, &[])));
+    }
+    // `HmacPBESHA256`: HMAC with a PKCS #12 password-derived key.
+    if let Some(digest) = clean.strip_prefix("HMACPBE")
+        && let Some((name, entry)) = lookup_algorithm(&format!("HMAC{digest}"))
+    {
+        return Some((name, build_props(entry, &[])));
+    }
+    if clean == "HSS/LMS" {
+        let (name, entry) = lookup_algorithm(&clean)?;
+        return Some((name, build_props(entry, &[])));
+    }
     if let Some((hash, scheme)) = clean.split_once("WITH")
         && matches!(scheme, "DSA" | "ECDSA" | "RSA")
         && lookup_algorithm(hash).is_some()
@@ -54,7 +99,12 @@ pub fn parse_jca_string(raw_algo: &str) -> Option<(String, CryptoProperties)> {
         props.oid = None;
         props.algorithm_properties.as_mut()?.crypto_functions =
             vec!["sign".into(), "verify".into()];
-        let name = format!("{hash}with{scheme}");
+        // The registry spelling: `ECDSA-SHA3-256`, `DSA-SHA-256`, `RSA-PKCS1-1.5-SHA3-256`.
+        let digest = lookup_algorithm(hash)?.0;
+        let name = match scheme {
+            "RSA" => format!("RSA-PKCS1-1.5-{digest}"),
+            _ => format!("{scheme}-{digest}"),
+        };
         return Some((name, props));
     }
     if let Some(hash) = clean.strip_prefix("HMACSHA3-")
@@ -68,10 +118,27 @@ pub fn parse_jca_string(raw_algo: &str) -> Option<(String, CryptoProperties)> {
             .parameter_set_identifier = None;
         return Some((format!("HMAC-SHA3-{hash}"), props));
     }
-    if clean.starts_with("PBEWITH") {
-        let props = registry_entry(&clean)
-            .map(|entry| entry.kind.into_properties())
-            .unwrap_or_else(unknown_algorithm);
+    if let Some(scheme) = clean.strip_prefix("PBEWITH") {
+        // `PBEWith<digest>And<cipher>`: password-based encryption with that cipher.
+        let props = registry_entry(&clean).map_or_else(
+            || {
+                let cipher = scheme.rsplit("AND").next().unwrap_or(scheme);
+                let mut props = unknown_algorithm();
+                let primitive = if cipher.contains("RC4") {
+                    "stream-cipher"
+                } else if ["AES", "DES", "RC2", "TWOFISH", "CAMELLIA"]
+                    .iter()
+                    .any(|c| cipher.contains(c))
+                {
+                    "block-cipher"
+                } else {
+                    "unknown"
+                };
+                props.algorithm_properties.as_mut()?.primitive = Some(primitive.into());
+                Some(props)
+            },
+            |entry| Some(entry.kind.into_properties()),
+        )?;
         return Some((raw_algo.trim().trim_matches(['\'', '"']).into(), props));
     }
     if let Some(bits) = clean.strip_prefix("RSA-OAEP-")
@@ -128,6 +195,9 @@ pub fn parse_jca_string(raw_algo: &str) -> Option<(String, CryptoProperties)> {
             }
             let props = build_props(lookup_algorithm("RSA-OAEP")?.1, &parts);
             return Some((registry_name, props));
+        }
+        if registry_name == "RSA" && parts.get(2) == Some(&"PKCS1PADDING") {
+            registry_name = "RSA-PKCS1-1.5".into();
         }
         return Some((registry_name, props));
     }

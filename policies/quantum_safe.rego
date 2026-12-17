@@ -215,8 +215,8 @@ composite_sig_partners := {"RSA", "ECDSA", "ED25519", "ED448"}
 # Classical public-key and symmetric/hash tables
 # ---------------------------------------------------------------------------
 
-classical_names := {"RSA", "DSA", "DH", "FFDH", "EC", "ECDH", "ECDSA", "X25519", "X448", "ED25519", "ED448", "ELGAMAL"}
-classical_families := {"FFDH", "DSA", "ECDH", "ECDSA", "EdDSA", "ElGamal", "ECIES", "RSAES-OAEP", "RSAES-PKCS1", "RSASSA-PKCS1", "RSASSA-PSS"}
+classical_names := {"RSA", "DSA", "DH", "FFDH", "EC", "ECDH", "ECDSA", "X25519", "X448", "XDH", "ECMQV", "ED25519", "ED448", "ELGAMAL"}
+classical_families := {"FFDH", "DSA", "ECDH", "MQV", "ECDSA", "EdDSA", "ElGamal", "ECIES", "RSAES-OAEP", "RSAES-PKCS1", "RSASSA-PKCS1", "RSASSA-PSS"}
 symmetric_primitives := {"ae", "block-cipher", "stream-cipher", "hash", "mac", "kdf", "drbg", "xof", "key-wrap"}
 cipher_primitives := {"ae", "block-cipher", "stream-cipher", "key-wrap"}
 hash_mac_primitives := {"hash", "mac", "xof"}
@@ -382,7 +382,7 @@ weak_random_names := {"JAVA.UTIL.RANDOM", "RANDOM", "THREADLOCALRANDOM", "JAVA.U
 # The algorithm part of a name, before a mode or padding: "DESede/CBC" -> "DESEDE".
 name_head(name) := split(split(upper(name), "/")[0], "-")[0]
 
-compact_upper(name) := replace(replace(replace(upper(name), "-", ""), "_", ""), " ", "")
+compact_upper(name) := replace(replace(replace(replace(upper(name), "-", ""), "_", ""), " ", ""), "/", "")
 
 strip_composite_prefix(text) := trim_prefix(trim_prefix(text, "COMPSIG"), "ID")
 
@@ -449,6 +449,13 @@ is_weak_signature(c) if {
 	c.cryptoProperties.algorithmProperties.primitive == "signature"
 	some suffix in weak_signature_suffixes
 	endswith(upper(c.name), suffix)
+}
+
+# `PBEWithMD5AndDES`, `PBEWithSHA1AndRC2_40`: the JCA names of PKCS #5 v1.5 and PKCS #12 schemes.
+is_weak_pbe(c) if {
+	startswith(upper(c.name), "PBEWITH")
+	some weak in {"DES", "RC2", "RC4", "MD2", "MD5"}
+	contains(upper(c.name), weak)
 }
 
 is_weak_random(c) if upper(c.name) in weak_random_names
@@ -557,16 +564,18 @@ is_stateful_hbs(c) if {
 	contains(upper(c.name), "-")
 }
 
-# Standalone NIST PQC by name (for BOMs that omit OID and nistQuantumSecurityLevel).
+# Standalone NIST PQC by name (for BOMs that omit OID and nistQuantumSecurityLevel). Every
+# parameter set is quantum-safe, so a name without one (`ML-KEM`, the JCA family name) is too;
+# CNSA 2.0 asks for the parameter set and checks it separately.
 is_ml_kem_name(c) if {
 	primitive_allows(c, {"kem"})
-	compact_upper(c.name) in {"MLKEM512", "MLKEM768", "MLKEM1024"}
+	compact_upper(c.name) in {"MLKEM", "MLKEM512", "MLKEM768", "MLKEM1024"}
 }
 
 is_ml_dsa_or_slh_dsa_name(c) if {
 	primitive_allows(c, {"signature"})
 	s := compact_upper(c.name)
-	s in {"MLDSA44", "MLDSA65", "MLDSA87", "HASHMLDSA44", "HASHMLDSA65", "HASHMLDSA87"}
+	s in {"MLDSA", "MLDSA44", "MLDSA65", "MLDSA87", "HASHMLDSA", "HASHMLDSA44", "HASHMLDSA65", "HASHMLDSA87"}
 }
 
 is_ml_dsa_or_slh_dsa_name(c) if {
@@ -721,6 +730,8 @@ weakness(c) := "SHA-1 or MD5 signature: SHA-1 and MD5 collisions are practical, 
 	c.cryptoProperties.oid in weak_cipher_oids
 } else := "DES, triple DES, RC2, RC4 and Blowfish are broken or disallowed: short keys, 64-bit blocks (Sweet32) or keystream biases" if {
 	algorithm_family(c) in weak_cipher_names
+} else := "Password-based encryption with DES, RC2, RC4, MD2 or MD5 (PKCS #5 v1.5, PKCS #12) is broken or disallowed" if {
+	is_weak_pbe(c)
 } else := "RSA, DSA and Diffie-Hellman keys under 2048 bits are breakable today" if {
 	is_small_modulus(c)
 	key_bits(c) < 2048

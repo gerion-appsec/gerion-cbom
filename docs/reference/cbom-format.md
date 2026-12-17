@@ -48,7 +48,13 @@ There is **one component per distinct asset**. Every place where the asset appea
 | `classicalSecurityLevel` | Classical strength in bits. 0 for broken algorithms. |
 | `nistQuantumSecurityLevel` | NIST category, 1 to 5. 0 for classical public-key algorithms. |
 
-Names follow the CycloneDX cryptography registry and include what is known: `AES-128-GCM`, `RSA-PKCS1-1.5-SHA-256`. Elliptic-curve names carry the curve when it is known: `EC-P-256`, `ECDSA-P-256-SHA-256`, `EC-secp256k1`. A plain `EC` is on an unknown curve. `Fernet` is reported as its two parts, `AES-128-CBC` and `HMAC-SHA-256`.
+Names follow the CycloneDX cryptography registry and include what is known: `AES-128-GCM`, `RSA-PKCS1-1.5-SHA-256`. Two components never share a name, so a name states what tells two uses apart:
+
+- A block cipher carries its mode, and its padding where the registry has room for one: `3DES-CBC`, `AES-256-CBC-PKCS5`, `AES-CBC-NoPadding`. A padding the code does not state is left out of the name, and uses whose paddings differ under one name (`3DES-CBC`) give the component no `padding`.
+- RSA encryption carries its scheme: `RSA-OAEP-SHA-256`, `RSA-PKCS1-1.5`. A plain `RSA` states none.
+- Elliptic-curve names carry the curve when it is known: `EC-P-256`, `ECDSA-P-256-SHA-256`, `EC-secp256k1`. A plain `EC` is on an unknown curve. A JCA or X.509 signature name states only the digest (`SHA256withECDSA` is `ECDSA-SHA-256`); the curve is added when the key gives it.
+
+`Fernet` is reported as its two parts, `AES-128-CBC-PKCS7` and `HMAC-SHA-256`.
 
 ### Keys and other material
 

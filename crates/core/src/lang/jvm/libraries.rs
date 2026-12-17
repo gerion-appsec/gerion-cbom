@@ -719,6 +719,22 @@ impl<S: JvmSyntax> JvmAnalysis<'_, S> {
     /// `KdfParameters.Argon2(…)` of kotpass (`app.keemobile.kotpass.database.header`): the
     /// Argon2 variant with its parameters, when the variant resolves. Anything else is
     /// [`Value::Unknown`].
+    /// Emit the cipher `spec` that a Bouncy Castle wrapper (`CBCBlockCipher`,
+    /// `PaddedBufferedBlockCipher`) builds at `target` in place of the ciphers in its arguments,
+    /// so that `new CBCBlockCipher(new AESEngine())` is one asset, and record it for an outer
+    /// wrapper to replace in turn.
+    fn wrapping_cipher(&mut self, target: Node, args: &[Node], spec: AlgorithmSpec<'_>) -> Value {
+        for arg in args {
+            if matches!(self.value(*arg), Value::Algorithm(_)) {
+                self.consume_refs_in(*arg);
+            }
+        }
+        let value = self.algorithm(target, spec);
+        let idx = self.core.findings.len() - 1;
+        self.record_ref_finding(target, idx);
+        value
+    }
+
     fn kotpass_kdf_parameters(&mut self, target: Node, class_path: &str, args: &[Node]) -> Value {
         if class_path.ends_with("KdfParameters.Argon2")
             && self.is_class_of(class_path, "app.keemobile.kotpass.database.header")
@@ -1565,7 +1581,7 @@ impl<S: JvmSyntax> JvmAnalysis<'_, S> {
                 } else {
                     Some(self.algorithm(
                         target,
-                        AlgorithmSpec::new(class, "RSAES-PKCS1", "pke").provider(spring_purl),
+                        AlgorithmSpec::new(class, "RSA-PKCS1-1.5", "pke").provider(spring_purl),
                     ))
                 }
             }
@@ -1776,8 +1792,9 @@ impl<S: JvmSyntax> JvmAnalysis<'_, S> {
             "X931Signer" => ("ANSI X9.31", "signature"),
             "RFC3394WrapEngine" => {
                 let name = inner.map_or_else(|| "RFC3394".into(), |a| format!("{a}-KeyWrap"));
-                return self.algorithm(
+                return self.wrapping_cipher(
                     target,
+                    args,
                     AlgorithmSpec::new(symbol, &name, "key-wrap").provider(bc_provider),
                 );
             }
@@ -1794,8 +1811,9 @@ impl<S: JvmSyntax> JvmAnalysis<'_, S> {
                 } else {
                     "block-cipher"
                 };
-                return self.algorithm(
+                return self.wrapping_cipher(
                     target,
+                    args,
                     AlgorithmSpec::new(symbol, name, prim).provider(bc_provider),
                 );
             }
@@ -1850,7 +1868,7 @@ impl<S: JvmSyntax> JvmAnalysis<'_, S> {
             "OAEPEncoding" if inner == Some("RSA") => ("RSA-OAEP", "pke"),
             "PKCS1Encoding" if inner == Some("ELGAMAL") => ("ElGamal", "pke"),
             "GCMSIVBlockCipher" if args.is_empty() => ("GCM-SIV", "ae"),
-            "PKCS1Encoding" if inner == Some("RSA") => ("RSAES-PKCS1", "pke"),
+            "PKCS1Encoding" if inner == Some("RSA") => ("RSA-PKCS1-1.5", "pke"),
             "GCMBlockCipher"
             | "KGCMBlockCipher"
             | "CCMBlockCipher"
@@ -1859,6 +1877,9 @@ impl<S: JvmSyntax> JvmAnalysis<'_, S> {
             | "OCBBlockCipher"
             | "GCMSIVBlockCipher"
             | "CBCBlockCipher"
+            | "SICBlockCipher"
+            | "OFBBlockCipher"
+            | "CFBBlockCipher"
             | "G3413CFBBlockCipher"
             | "CTSBlockCipher"
             | "NISTCTSBlockCipher" => {
@@ -1884,11 +1905,14 @@ impl<S: JvmSyntax> JvmAnalysis<'_, S> {
                     "OCBBlockCipher" => ("OCB", "ae", "other"),
                     "GCMSIVBlockCipher" => ("GCM-SIV", "ae", "other"),
                     "CBCBlockCipher" => ("CBC", "block-cipher", "cbc"),
-                    "G3413CFBBlockCipher" => ("CFB", "block-cipher", "cfb"),
+                    "SICBlockCipher" => ("CTR", "block-cipher", "ctr"),
+                    "OFBBlockCipher" => ("OFB", "block-cipher", "ofb"),
+                    "CFBBlockCipher" | "G3413CFBBlockCipher" => ("CFB", "block-cipher", "cfb"),
                     _ => ("CTS", "block-cipher", "other"),
                 };
-                return self.algorithm(
+                return self.wrapping_cipher(
                     target,
+                    args,
                     AlgorithmSpec::new(symbol, &format!("{base}-{mode}"), primitive)
                         .mode(Some(cdx))
                         .provider(bc_provider),
@@ -1933,10 +1957,14 @@ impl<S: JvmSyntax> JvmAnalysis<'_, S> {
             }
             _ => name.into(),
         };
-        self.algorithm(
+        let value = self.algorithm(
             target,
             AlgorithmSpec::new(symbol, &name, primitive).provider(bc_provider),
-        )
+        );
+        // A wrapper that takes this engine reports it in its place.
+        let idx = self.core.findings.len() - 1;
+        self.record_ref_finding(target, idx);
+        value
     }
 }
 

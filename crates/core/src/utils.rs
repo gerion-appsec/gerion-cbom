@@ -160,24 +160,13 @@ mod tests {
 
     #[test]
     fn test_parse_jca_standard_signature_oids() {
+        // A JCA ECDSA name states the digest, not the curve: the key gives the curve.
         let cases = [
-            (
-                "SHA256withECDSA",
-                "ECDSA-P-256-SHA-256",
-                "1.2.840.10045.4.3.2",
-            ),
-            (
-                "SHA384withECDSA",
-                "ECDSA-P-384-SHA-384",
-                "1.2.840.10045.4.3.3",
-            ),
-            (
-                "SHA512withECDSA",
-                "ECDSA-P-521-SHA-512",
-                "1.2.840.10045.4.3.4",
-            ),
-            ("SHA224withECDSA", "SHA224withECDSA", "1.2.840.10045.4.3.1"),
-            ("SHA1withECDSA", "SHA1withECDSA", "1.2.840.10045.4.1"),
+            ("SHA256withECDSA", "ECDSA-SHA-256", "1.2.840.10045.4.3.2"),
+            ("SHA384withECDSA", "ECDSA-SHA-384", "1.2.840.10045.4.3.3"),
+            ("SHA512withECDSA", "ECDSA-SHA-512", "1.2.840.10045.4.3.4"),
+            ("SHA224withECDSA", "ECDSA-SHA-224", "1.2.840.10045.4.3.1"),
+            ("SHA1withECDSA", "ECDSA-SHA-1", "1.2.840.10045.4.1"),
             (
                 "SHA256withRSA",
                 "RSA-PKCS1-1.5-SHA-256",

@@ -229,7 +229,8 @@ def test_mock_block_names_need_the_mock_library(tmp_path: Path) -> None:
     `verify(sig)` on a `Signature` receiver is the signature check."""
     lines = _asset_lines(_scan(tmp_path, {"Plain.kt": NO_MOCK_LIBRARY_KOTLIN}))
     assert lines[7] == {"SHA-256"}, lines
-    assert lines[8] == {"ECDSA-P-256-SHA-256"}, lines
+    # `SHA256withECDSA` names the digest; the key's curve is unknown here.
+    assert lines[8] == {"ECDSA-SHA-256"}, lines
 
 
 def test_scan_code_str_drops_stubbed_unresolved_factories() -> None:

@@ -342,7 +342,9 @@ impl<S: JvmSyntax> JvmAnalysis<'_, S> {
         field: &str,
     ) {
         let short_class = raw_owner.rsplit('.').next().unwrap_or(raw_owner);
-        if !is_algorithm_holder_name(short_class) || is_config_enum_class(short_class) {
+        if !is_algorithm_holder_name(short_class)
+            || (is_config_enum_class(short_class) && self.is_jose_enum_owner(raw_owner))
+        {
             return;
         }
         // Skip import statements, method-invocation names, field default declarations,
@@ -724,7 +726,7 @@ fn is_algorithm_holder_name(name: &str) -> bool {
         || name.ends_with("JoseConstants")
 }
 
-fn is_config_enum_class(name: &str) -> bool {
+pub(in crate::lang) fn is_config_enum_class(name: &str) -> bool {
     matches!(
         name,
         "SignatureAlgorithm"

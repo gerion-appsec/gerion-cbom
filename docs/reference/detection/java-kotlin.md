@@ -111,6 +111,7 @@ This rule is narrow on purpose. To audit every use of a weak generator, add Sona
 | `"RS256".equals(alg)`, `case "MD5":` | Only compares a name |
 | `mock(Cipher.class)`, `@Mock` fields, Mockito and MockK stubbing and verification blocks | Test double |
 | `enum OtpAlgorithm { SHA1, SHA256 }` and references to its entries | The application's own name for a choice. The algorithm is reported where a crypto API receives it |
+| `KeyAlgorithm.EC`, `MacAlgorithm.HS256` from a class that is not JJWT's or Spring Security's | The same class names as the libraries' algorithm enums, without their import |
 | Imports of packages declared in the scanned project | The project itself, not a library |
 
 A declaration with an initialiser is a use and is reported.
