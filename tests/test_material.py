@@ -226,7 +226,7 @@ def test_certificates_keys_and_keystores(tmp_path: Path, version: str, schema: o
     assert occurrences(material("crypto/private-key/rsa-3072-openssh")) == [
         ("deploy/id_rsa", 1, "encrypted OpenSSH private key (public part read)")
     ]
-    assert material("crypto/public-key/rsa-3072-openssh")["name"] == "RSA-3072"
+    assert material("crypto/public-key/rsa-3072-openssh")["name"] == "RSA-3072-public-key"
     assert material("crypto/private-key/ed25519-openssh")
     assert material("crypto/public-key/ed25519-openssh")
 

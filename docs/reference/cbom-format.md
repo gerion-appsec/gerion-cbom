@@ -60,7 +60,7 @@ Names follow the CycloneDX cryptography registry, in its spelling, and include w
 
 `relatedCryptoMaterialProperties` has `type` (`key`, `private-key`, `public-key`, `secret-key`, `credential`, or `other` for keystores), `size`, `format` and `algorithmRef`.
 
-A key is named after its algorithm and size (`RSA-2048`), or its algorithm and type when the size is unknown (`EC-P-256-private-key`). The same key read from a file and generated in code are two components, because `format` differs.
+A key is named after its algorithm, its size when known, and its type: `RSA-2048-private-key`, `RSA-2048-public-key`, `AES-256-secret-key`, `EC-P-256-private-key`. A private and a public key are never one name, nor a key and its algorithm. The same key read from a file and generated in code are two components, because `format` differs.
 
 A key links to the algorithm it was created with. Without that evidence, it links to the nearest compatible algorithm in the same file, with confidence 0.4. A key with no compatible algorithm is still reported, without a link.
 
