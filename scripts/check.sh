@@ -38,6 +38,10 @@ step "Python format, lints and types"
 step "Python tests"
 .venv/bin/python -m pytest tests benchmarks/tests -q
 
+step "Sonar Cryptography fixtures"
+.venv/bin/python benchmarks/sonar_cryptography.py fetch
+.venv/bin/python benchmarks/sonar_cryptography.py check
+
 if [[ "$mode" == all ]]; then
   step "Rust documentation"
   RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps --workspace --quiet

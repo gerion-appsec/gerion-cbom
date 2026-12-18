@@ -41,7 +41,7 @@ Read [Architecture](architecture.md) first. Paths are under `crates/core/src/` u
 - Code that must report nothing: a project class with the same name as a crypto class, a mock, a comparison.
 - A directory with several files, valid in both CycloneDX versions.
 
-Then run the [regression comparison](testing.md#compare-two-builds). Java, Kotlin and Python output must not change.
+Then run the [regression comparison](benchmarks.md#compare-two-builds). Java, Kotlin and Python output must not change.
 
 ## Good to know
 

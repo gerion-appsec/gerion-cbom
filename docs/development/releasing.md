@@ -12,7 +12,7 @@ Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, a breaki
 
 ## Steps
 
-1. **Check that `develop` is ready.** CI is green, the [comparison with the last release](testing.md#compare-two-builds) has no unexplained difference, and every change a user could notice is in `CHANGELOG.md`. To compare with a release, use its tag in place of `develop`.
+1. **Check that `develop` is ready.** CI is green, the [comparison with the last release](benchmarks.md#compare-two-builds) has no unexplained difference, and every change a user could notice is in `CHANGELOG.md`. To compare with a release, use its tag in place of `develop`.
 
 2. **Prepare the version** in a branch `feature/release-X.Y.Z`:
    - set it in `Cargo.toml` (`[workspace.package]`) and in `viewer/package.json`;
