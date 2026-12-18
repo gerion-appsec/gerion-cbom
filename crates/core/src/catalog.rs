@@ -316,7 +316,8 @@ pub fn registry_entry(clean_name: &str) -> Option<CatalogEntry> {
         "BLOWFISH" => Some((
             "BLOWFISH".to_string(),
             CryptoType::Algorithm {
-                oid: "1.3.6.1.4.1.3029.1.2",
+                // The cryptlib arc for Blowfish; its modes sit under it.
+                oid: "1.3.6.1.4.1.3029.1.1",
                 primitive: "block-cipher",
                 parameter_set: None,
                 functions: &["encrypt", "decrypt"],
@@ -327,7 +328,8 @@ pub fn registry_entry(clean_name: &str) -> Option<CatalogEntry> {
         "TWOFISH" => Some((
             "TWOFISH".to_string(),
             CryptoType::Algorithm {
-                oid: "1.3.6.1.4.1.3029.1.2.1",
+                // No registered OID: the cryptlib arc next to Blowfish's is ElGamal.
+                oid: "",
                 primitive: "block-cipher",
                 parameter_set: None,
                 functions: &["encrypt", "decrypt"],

@@ -456,6 +456,35 @@ mod tests {
     }
 
     #[test]
+    fn test_java_scanner_blowfish_and_twofish_oids() {
+        let code = r#"
+        import javax.crypto.Cipher;
+        public class Legacy {
+            void ciphers() throws Exception {
+                Cipher.getInstance("Blowfish");
+                Cipher.getInstance("Twofish");
+            }
+        }
+        "#;
+
+        let results = scan_code(&Java, "Legacy.java", code).unwrap();
+        let oid = |name: &str| {
+            results
+                .iter()
+                .find(|c| c.name.eq_ignore_ascii_case(name))
+                .unwrap_or_else(|| panic!("{name} not found"))
+                .properties
+                .as_ref()
+                .and_then(|p| p.oid.clone())
+        };
+
+        // The cryptlib arc for Blowfish; its modes sit under it.
+        assert_eq!(oid("BLOWFISH").as_deref(), Some("1.3.6.1.4.1.3029.1.1"));
+        // Twofish has no registered OID: `1.3.6.1.4.1.3029.1.2.1` is cryptlib's ElGamal.
+        assert_eq!(oid("TWOFISH"), None);
+    }
+
+    #[test]
     fn test_java_scanner_tls_protocol() {
         let code = r#"
         class Tls {

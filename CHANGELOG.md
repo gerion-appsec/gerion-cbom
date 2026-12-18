@@ -8,6 +8,10 @@ Changes that a user can notice. The format follows [Keep a Changelog](https://ke
 
 - A GitHub Action, [gerion-cbom-action](https://github.com/gerion-appsec/gerion-cbom-action), runs the scan and the check in a workflow and uploads the SARIF report to code scanning. The [CI guide](docs/guides/ci.md) uses it.
 
+### Fixed
+
+- Blowfish has the OID of its cryptlib arc, `1.3.6.1.4.1.3029.1.1`. Twofish has no OID, because none is registered. Blowfish had `1.3.6.1.4.1.3029.1.2`, a different cryptlib arc, and Twofish had `1.3.6.1.4.1.3029.1.2.1`, which is cryptlib's ElGamal.
+
 ## [0.8.0] - 2026-12-17
 
 ### Changed
