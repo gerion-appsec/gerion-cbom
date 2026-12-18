@@ -56,8 +56,6 @@ def test_links_resolve(doc: Path) -> None:
 def test_named_tests_exist_and_no_internal_terms(doc: Path) -> None:
     text = doc.read_text()
     found = {term.lower() for term in INTERNAL.findall(text)}
-    if doc.name == "testing.md":  # names the regression tools
-        found -= {"hyperion", "golden"}
     assert not found
     for name in re.findall(r"`((?:tests|crates|policies)/[\w./-]+\.(?:py|rs|rego))`", text):
         assert (ROOT / name).exists(), name
@@ -111,13 +109,14 @@ def test_python_api_example_runs(capsys: pytest.CaptureFixture[str], tmp_path: P
         "CONTRIBUTING.md",
         "docs/development/architecture.md",
         "docs/development/adding-a-language.md",
+        "docs/development/benchmarks.md",
         "docs/development/releasing.md",
         "docs/development/testing.md",
     ],
 )
 def test_contributor_docs_name_existing_paths(name: str) -> None:
     text = (ROOT / name).read_text()
-    top = r"crates|docs|policies|python|scripts|tests|viewer"
+    top = r"benchmarks|crates|docs|policies|python|scripts|tests|viewer"
     core = r"ecosystem|export|lang|pipeline"
     paths = [ROOT / p for p in re.findall(rf"`((?:{top})/[\w./-]+)`", text)]
     source = ROOT / "crates" / "core" / "src"

@@ -22,7 +22,7 @@ scripts/check.sh          # also the Rust docs, the policy (OPA 1.23.3) and the 
 
 `cargo fmt --all` and `ruff format .` apply the formatting. After a change in `policies/` or `viewer/src/`, run `npm run build:policy` and `npm run build` in `viewer/` and commit the rebuilt files.
 
-A change to detection or export also needs a [comparison with `develop`](docs/development/testing.md#compare-two-builds).
+A change to detection or export also needs a [comparison with `develop`](docs/development/benchmarks.md#compare-two-builds).
 
 ## Where things are
 
@@ -60,7 +60,8 @@ APIs whose arguments decide the algorithm or the material also need a semantic h
 ## Development guides
 
 - [Architecture](docs/development/architecture.md): how a source tree becomes a CBOM.
-- [Testing](docs/development/testing.md): where a test goes, and how to compare two builds.
+- [Testing](docs/development/testing.md): where a test goes.
+- [Benchmarks](docs/development/benchmarks.md): the Sonar Cryptography fixtures and the comparison of two builds.
 - [Adding a language](docs/development/adding-a-language.md).
 - [Design decisions](docs/development/decisions.md): choices that need a discussion before they change.
 - [Releasing](docs/development/releasing.md): how a version is published.

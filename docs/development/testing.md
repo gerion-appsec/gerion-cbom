@@ -33,36 +33,10 @@ Documentation is tested as well. `tests/test_docs.py` checks links, options, nam
 
 ## Compare two builds
 
-The tests cover the cases someone thought of. Before merging a change to detection or export, compare the full output with the one from `develop`.
+The tests cover the cases someone thought of. Before merging a change to detection or export, run the [benchmarks](benchmarks.md):
 
-Get the public detection fixtures of [Sonar Cryptography](https://github.com/cbomkit/sonar-cryptography) (Hyperion), and build `develop` beside your branch:
-
-```bash
-git clone --branch 1.7.0 --depth 1 https://github.com/cbomkit/sonar-cryptography.git ~/.cache/gerion-cbom/hyperion
-git worktree add ../cbom-develop develop
-(cd ../cbom-develop && uv sync --locked --extra dev)
-```
-
-**Did anything change?** Record the output of both builds over the same files and compare them:
-
-```bash
-.venv/bin/python benchmarks/golden.py record before --python ../cbom-develop/.venv/bin/python
-.venv/bin/python benchmarks/golden.py record after
-.venv/bin/python benchmarks/golden.py compare before after
-```
-
-Add `--project DIR` to both recordings to include a real project.
-
-A refactor must give identical output. For any other change, explain every difference.
-
-**Is detection still as good?** Score both builds against the annotations in the fixtures:
-
-```bash
-../cbom-develop/.venv/bin/python benchmarks/hyperion.py ~/.cache/gerion-cbom/hyperion /tmp/before.json
-.venv/bin/python benchmarks/hyperion.py ~/.cache/gerion-cbom/hyperion /tmp/after.json
-```
-
-No figure may go down. The default is CycloneDX 1.6: repeat with `--spec-version 1.7`. The fixtures are short examples of crypto APIs: they show that detection did not get worse, not how well it does on real projects. Do not add a rule only to raise the score.
+- `scripts/check.sh` checks every marker of the Sonar Cryptography fixtures against the committed baseline.
+- [`compare_builds.py`](benchmarks.md#compare-two-builds) compares the full output of your branch with `develop`. A refactor must give identical output; for any other change, explain every difference.
 
 ## Check a real project
 
