@@ -4,6 +4,10 @@ Changes that a user can notice. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Added
+
+- A GitHub Action, [gerion-cbom-action](https://github.com/gerion-appsec/gerion-cbom-action), runs the scan and the check in a workflow and uploads the SARIF report to code scanning. The [CI guide](docs/guides/ci.md) uses it.
+
 ## [0.8.0] - 2026-12-17
 
 ### Changed
