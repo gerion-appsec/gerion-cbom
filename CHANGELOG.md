@@ -4,9 +4,15 @@ Changes that a user can notice. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-18
+
 ### Added
 
 - A GitHub Action, [gerion-cbom-action](https://github.com/gerion-appsec/gerion-cbom-action), runs the scan and the check in a workflow and uploads the SARIF report to code scanning. The [CI guide](docs/guides/ci.md) uses it.
+
+### Changed
+
+- **Breaking:** the algorithms whose OID is corrected below get a new `bom-ref`, because an algorithm's `bom-ref` holds its OID. Comparing a new CBOM with an older one shows them as replaced.
 
 ### Fixed
 
