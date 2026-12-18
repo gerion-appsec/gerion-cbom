@@ -158,7 +158,13 @@ impl Finding {
                 };
                 // NIST AES OIDs encode both the key length and mode.
                 // The padding that may follow the mode (`-CBC-PKCS5`) does not change the OID.
-                let mode_arc = match suffix.strip_prefix('-').and_then(|s| s.split('-').next()) {
+                let mut parts = suffix.strip_prefix('-').unwrap_or("").split('-');
+                let mode = match (parts.next(), parts.next()) {
+                    // GCM-SIV is a mode of its own, with no NIST arc.
+                    (Some("GCM"), Some("SIV")) => None,
+                    (mode, _) => mode,
+                };
+                let mode_arc = match mode {
                     Some("ECB") => Some(1),
                     Some("CBC") => Some(2),
                     Some("OFB") => Some(3),
@@ -283,5 +289,34 @@ mod tests {
         let json = serde_json::to_value(&finding).unwrap();
         assert_eq!(json["type"], "library");
         assert!(json.get("kind").is_none());
+    }
+
+    #[test]
+    fn aes_gcm_siv_keeps_the_aes_arc() {
+        // RFC 8452 defines no OID for GCM-SIV; `.46` would be AES-256-GCM.
+        let (name, kind) = crate::catalog::lookup_algorithm("AES").unwrap();
+        let mut finding = Finding {
+            direct_algorithm: None,
+            provider_purl: None,
+            kind: FindingKind::Asset,
+            name: format!("{name}-GCM-SIV"),
+            description: String::new(),
+            properties: Some(kind.into_properties()),
+            purl: None,
+            location: FileLocation {
+                symbol: None,
+                confidence: Confidence::Direct,
+                path: "a".into(),
+                line: 1,
+                offset: 0,
+                snippet: None,
+            },
+        };
+        finding.apply_key_size(256);
+        assert_eq!(finding.name, "AES-256-GCM-SIV");
+        assert_eq!(
+            finding.properties.unwrap().oid.as_deref(),
+            Some("2.16.840.1.101.3.4.1")
+        );
     }
 }

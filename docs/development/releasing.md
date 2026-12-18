@@ -12,7 +12,7 @@ Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, a breaki
 
 ## Steps
 
-1. **Check that `develop` is ready.** CI is green, the [comparison with the last release](testing.md#compare-two-builds) has no unexplained difference, and every change a user could notice is in `CHANGELOG.md`. To compare with a release, use its tag in place of `develop`.
+1. **Check that `develop` is ready.** CI is green, the [comparison with the last release](benchmarks.md#compare-two-builds) has no unexplained difference, and every change a user could notice is in `CHANGELOG.md`. To compare with a release, use its tag in place of `develop`.
 
 2. **Prepare the version** in a branch `feature/release-X.Y.Z`:
    - set it in `Cargo.toml` (`[workspace.package]`) and in `viewer/package.json`;
@@ -47,6 +47,8 @@ Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, a breaki
    /tmp/release-check/bin/python -m pip install gerion-cbom==X.Y.Z
    /tmp/release-check/bin/gerion-cbom --version
    ```
+
+9. **Update the action.** In [gerion-cbom-action](https://github.com/gerion-appsec/gerion-cbom-action), set the default of the `version` input in `action.yml` and in the README to `X.Y.Z`, wait for its CI, tag the next version of the action, move the `v1` tag to it and publish the release to GitHub Marketplace. A breaking change in the action's inputs takes a new major tag, `v2`.
 
 ## If something goes wrong
 

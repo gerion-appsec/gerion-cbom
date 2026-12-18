@@ -23,7 +23,7 @@ test_classification if {
 		["SHA3-256", "hash", "2.16.840.1.101.3.4.2.8", "na"],
 		# The JCA names of X25519/X448 and ECMQV key agreement are classical.
 		["XDH", "key-agree", "", "quantum-vulnerable"],
-		["ECMQV", "key-agree", "1.3.132.1.15", "quantum-vulnerable"],
+		["ECMQV", "key-agree", "1.3.132.1.13", "quantum-vulnerable"],
 		# Every ML-KEM and ML-DSA parameter set is quantum-safe, so the family name is too.
 		["ML-KEM", "kem", "", "quantum-safe"],
 		["ML-DSA", "signature", "", "quantum-safe"],

@@ -43,6 +43,8 @@ There are wheels for Linux with glibc (x86-64 and ARM), macOS and Windows (x86-6
 
 ## Usage
 
+Every command, option and value, with examples, is in the [command line reference](docs/reference/cli.md).
+
 ### Scan
 
 ```bash
@@ -119,7 +121,7 @@ New languages are added as plugins; see [Adding a language](docs/development/add
 | --- | --- |
 | Try it on a project, or have an agent do it | [Evaluate on a project](docs/guides/agents.md) |
 | Run it in CI | [Check cryptography in CI](docs/guides/ci.md) |
-| Look up an option or exit code | [Command line](docs/reference/cli.md) |
+| See every command, option, value and exit code | [Command line](docs/reference/cli.md) |
 | Call it from Python or Rust | [API](docs/reference/api.md) |
 | Understand the output | [CBOM format](docs/reference/cbom-format.md) and [policy](docs/reference/policy.md) |
 | Know what is detected | [Java and Kotlin](docs/reference/detection/java-kotlin.md), [Python](docs/reference/detection/python.md), [files and TLS](docs/reference/detection/files-and-tls.md) |

@@ -1,6 +1,5 @@
-# Benchmarks output and cloned repos
+# Benchmark recordings
 benchmarks/results/
-benchmarks/repos/
 
 # Rust
 target/

@@ -4,6 +4,8 @@ Scan on every push, publish the findings to GitHub code scanning and fail the bu
 
 ## GitHub Actions
 
+The [gerion-cbom action](https://github.com/marketplace/actions/gerion-cbom) scans, checks, uploads the SARIF report to code scanning and keeps the CBOM as an artifact:
+
 ```yaml
 name: Cryptography
 
@@ -18,11 +20,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
+      - uses: gerion-appsec/gerion-cbom-action@v1
+        with:
+          profile: nist-ir-8547
+          fail-before: "2030"
+```
+
+Its inputs follow the options of `scan` and `check`: `path`, `version`, `spec-version`, `fail-on-partial`, `profile`, `cnsa-category` and `fail-before`. Set `fail-on-denied: "false"` to report without failing, and `upload-sarif: "false"` on pull requests from forks, which cannot write security events. Every input and output is in the [action's README](https://github.com/gerion-appsec/gerion-cbom-action#inputs).
+
+Without the action, the same steps are:
+
+```yaml
       - uses: actions/setup-python@v7.1.0
         with:
           python-version: "3.12"
       - name: Install gerion-cbom
-        run: python -m pip install "gerion-cbom==0.7.*"
+        run: python -m pip install "gerion-cbom==0.8.*"
       - name: Scan
         run: gerion-cbom scan . -o cbom.json --quiet --fail-on-partial
       - name: Check

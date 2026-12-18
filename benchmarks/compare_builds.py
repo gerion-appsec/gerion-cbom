@@ -7,8 +7,8 @@
 component counts of every output in a manifest. ``compare`` reports what differs between two
 manifests and shows the first difference.
 
-The inputs are the Hyperion fixtures, the fixtures and tests of this repository, and any directory
-given with ``--project``. Every scan runs in a subprocess of the chosen interpreter: this file,
+The inputs are the Sonar Cryptography fixtures (``sonar_cryptography.py fetch`` downloads them),
+the fixtures and tests of this repository, and any directory given with ``--project``. Every scan runs in a subprocess of the chosen interpreter: this file,
 started with the hidden ``_worker`` command.
 """
 
@@ -33,8 +33,8 @@ from cyclonedx.schema import SchemaVersion
 from cyclonedx.validation.json import JsonStrictValidator
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-RESULTS_DIR = REPO_ROOT / "benchmarks" / "results" / "golden"
-DEFAULT_HYPERION = Path.home() / ".cache" / "gerion-cbom" / "hyperion"
+RESULTS_DIR = REPO_ROOT / "benchmarks" / "results" / "builds"
+DEFAULT_FIXTURES = Path.home() / ".cache" / "gerion-cbom" / "sonar-cryptography"
 WORKER_COMMAND = "_worker"
 SCHEMAS = {"1.6": SchemaVersion.V1_6, "1.7": SchemaVersion.V1_7}
 VARIANTS: dict[str, dict[str, bool]] = {
@@ -44,7 +44,7 @@ VARIANTS: dict[str, dict[str, bool]] = {
 }
 SNIPPET = "scan_code_str"
 LANGUAGES = {".java": "java", ".kt": "kotlin", ".py": "python"}
-HYPERION_FIXTURES = (
+SONAR_FIXTURES = (
     "java/src/test/files/rules/detection",
     "python/src/test/files/rules/detection",
 )
@@ -53,7 +53,7 @@ LABEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 MAX_DIFF_LINES = 200
 
 
-class GoldenError(Exception):
+class ComparisonError(Exception):
     """A recording or comparison cannot run: missing input, invalid output or failed worker."""
 
 
@@ -122,16 +122,18 @@ def directory_jobs(name: str, path: Path, variants: Iterable[str]) -> list[Job]:
     return [Job(name, str(path), schema, v) for v in variants for schema in SCHEMAS]
 
 
-def hyperion_jobs(checkout: Path) -> list[Job]:
+def sonar_jobs(checkout: Path) -> list[Job]:
     """The fixture directories, then each fixture file as a snippet."""
     jobs: list[Job] = []
-    for root in HYPERION_FIXTURES:
+    for root in SONAR_FIXTURES:
         directory = checkout.expanduser().absolute() / root
         if not directory.is_dir():
-            raise GoldenError(f"Hyperion fixtures missing: {directory} (use --hyperion DIR)")
-        jobs += directory_jobs(f"hyperion:{root}", directory, VARIANTS)
+            raise ComparisonError(
+                f"Sonar Cryptography fixtures missing: {directory} (use --fixtures DIR)"
+            )
+        jobs += directory_jobs(f"sonar:{root}", directory, VARIANTS)
         jobs += [
-            Job(f"hyperion:{root}/{file.relative_to(directory)}", str(file), "-", SNIPPET)
+            Job(f"sonar:{root}/{file.relative_to(directory)}", str(file), "-", SNIPPET)
             for file in sorted(directory.rglob("*"))
             if file.suffix in LANGUAGES
         ]
@@ -145,9 +147,9 @@ def project_jobs(projects: Iterable[Path]) -> list[Job]:
     for project in projects:
         path = project.expanduser().resolve()
         if not path.is_dir():
-            raise GoldenError(f"not a directory: {project}")
+            raise ComparisonError(f"not a directory: {project}")
         if path.name in names:
-            raise GoldenError(f"two projects are named {path.name}")
+            raise ComparisonError(f"two projects are named {path.name}")
         names.add(path.name)
         jobs += directory_jobs(f"project:{path.name}", path, ["default"])
     return jobs
@@ -182,12 +184,12 @@ def run_worker(python: Path, jobs: Sequence[Job]) -> tuple[str, list[dict[str, A
             check=False,
         )
     except OSError as exc:
-        raise GoldenError(f"cannot start {python}: {exc}") from exc
+        raise ComparisonError(f"cannot start {python}: {exc}") from exc
     messages = [json.loads(line) for line in process.stdout.splitlines()]
     if messages and "error" in messages[-1]:
-        raise GoldenError(messages[-1]["error"])
+        raise ComparisonError(messages[-1]["error"])
     if process.returncode != 0 or len(messages) != len(jobs) + 1:
-        raise GoldenError(f"the worker of {python} failed with status {process.returncode}")
+        raise ComparisonError(f"the worker of {python} failed with status {process.returncode}")
     return messages[0]["build"], messages[1:]
 
 
@@ -220,7 +222,7 @@ def load(label: str) -> dict[str, Any]:
         manifest: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
         manifest["entries"] = {key(entry): entry for entry in manifest["entries"]}
     except (OSError, ValueError, KeyError, TypeError) as exc:
-        raise GoldenError(f"cannot read the recording {path}: {exc}") from exc
+        raise ComparisonError(f"cannot read the recording {path}: {exc}") from exc
     return manifest
 
 
@@ -287,7 +289,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     rec = commands.add_parser("record", help="scan the inputs with one build")
     rec.add_argument("label", type=parse_label)
     rec.add_argument("--python", type=Path, default=Path(sys.executable), help="build to use")
-    rec.add_argument("--hyperion", type=Path, default=DEFAULT_HYPERION, help="fixtures checkout")
+    rec.add_argument("--fixtures", type=Path, default=DEFAULT_FIXTURES, help="fixtures checkout")
     rec.add_argument("--project", type=Path, action="append", default=[], help="also scan DIR")
     rec.add_argument("--keep-outputs", type=Path, help="also write every output to DIR")
     com = commands.add_parser("compare", help="compare two recordings")
@@ -300,9 +302,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         if args.command == "compare":
             return compare(args.label_a, args.label_b)
-        jobs = hyperion_jobs(args.hyperion) + repository_jobs() + project_jobs(args.project)
+        jobs = sonar_jobs(args.fixtures) + repository_jobs() + project_jobs(args.project)
         return record(args.label, args.python, jobs, args.keep_outputs)
-    except GoldenError as exc:
+    except ComparisonError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
