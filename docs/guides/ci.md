@@ -35,7 +35,7 @@ Without the action, the same steps are:
         with:
           python-version: "3.12"
       - name: Install gerion-cbom
-        run: python -m pip install "gerion-cbom==0.8.*"
+        run: python -m pip install "gerion-cbom==0.9.*"
       - name: Scan
         run: gerion-cbom scan . -o cbom.json --quiet --fail-on-partial
       - name: Check
