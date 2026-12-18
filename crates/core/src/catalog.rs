@@ -305,7 +305,7 @@ pub fn registry_entry(clean_name: &str) -> Option<CatalogEntry> {
         "RC6" => Some((
             "RC6".to_string(),
             CryptoType::Algorithm {
-                oid: "1.3.6.1.4.1.188.7.1.1.1",
+                oid: "",
                 primitive: "block-cipher",
                 parameter_set: None,
                 functions: &["encrypt", "decrypt"],
@@ -362,7 +362,7 @@ pub fn registry_entry(clean_name: &str) -> Option<CatalogEntry> {
         "SKIPJACK" => Some((
             "SKIPJACK".to_string(),
             CryptoType::Algorithm {
-                oid: "1.3.14.3.2.17",
+                oid: "2.16.840.1.101.2.1.1.4",
                 primitive: "block-cipher",
                 parameter_set: Some("80"),
                 functions: &["encrypt", "decrypt"],
@@ -406,7 +406,7 @@ pub fn registry_entry(clean_name: &str) -> Option<CatalogEntry> {
         "SERPENT" => Some((
             "SERPENT".to_string(),
             CryptoType::Algorithm {
-                oid: "1.3.6.1.4.1.11591.12.2",
+                oid: "1.3.6.1.4.1.11591.13.2",
                 primitive: "block-cipher",
                 parameter_set: None,
                 functions: &["encrypt", "decrypt"],
@@ -465,7 +465,7 @@ pub fn registry_entry(clean_name: &str) -> Option<CatalogEntry> {
         "XSALSA20" => Some((
             "XSALSA20".to_string(),
             CryptoType::Algorithm {
-                oid: "1.3.6.1.4.1.11591.4.14",
+                oid: "",
                 primitive: "stream-cipher",
                 parameter_set: Some("256"),
                 functions: &["encrypt", "decrypt"],
@@ -574,7 +574,7 @@ pub fn registry_entry(clean_name: &str) -> Option<CatalogEntry> {
         "ECIES" => Some((
             "ECIES".to_string(),
             CryptoType::Algorithm {
-                oid: "1.0.18033.2.2.3",
+                oid: "",
                 primitive: "pke",
                 parameter_set: Some("256"),
                 functions: &["encrypt", "decrypt", "keygen"],
@@ -648,7 +648,7 @@ pub fn registry_entry(clean_name: &str) -> Option<CatalogEntry> {
         "ECMQV" => Some((
             "ECMQV".to_string(),
             CryptoType::Algorithm {
-                oid: "1.3.132.1.15",
+                oid: "1.3.132.1.13",
                 primitive: "key-agree",
                 parameter_set: None,
                 functions: &["keygen"],
@@ -1811,7 +1811,7 @@ pub fn registry_entry(clean_name: &str) -> Option<CatalogEntry> {
         "HKDF" | "HKDFHMAC" => Some((
             "HKDF".to_string(),
             CryptoType::Algorithm {
-                oid: "1.2.840.113549.1.9.16.3.28",
+                oid: "",
                 primitive: "kdf",
                 parameter_set: None,
                 functions: &["keyderive"],
@@ -1866,7 +1866,7 @@ pub fn registry_entry(clean_name: &str) -> Option<CatalogEntry> {
         "BCRYPT" | "BCRYPTPASSWORDENCODER" => Some((
             "bcrypt".to_string(),
             CryptoType::Algorithm {
-                oid: "1.3.6.1.4.1.11591.4.14.1",
+                oid: "",
                 primitive: "kdf",
                 parameter_set: None,
                 functions: &["keyderive"],
@@ -1878,7 +1878,7 @@ pub fn registry_entry(clean_name: &str) -> Option<CatalogEntry> {
         "ARGON2" | "ARGON2ID" => Some((
             "Argon2id".to_string(),
             CryptoType::Algorithm {
-                oid: "1.3.6.1.4.1.57832.5.1.1",
+                oid: "",
                 primitive: "kdf",
                 parameter_set: None,
                 functions: &["keyderive"],
@@ -1889,7 +1889,7 @@ pub fn registry_entry(clean_name: &str) -> Option<CatalogEntry> {
         "ARGON2D" => Some((
             "Argon2d".to_string(),
             CryptoType::Algorithm {
-                oid: "1.3.6.1.4.1.57832.5.1.2",
+                oid: "",
                 primitive: "kdf",
                 parameter_set: None,
                 functions: &["keyderive"],
@@ -1900,7 +1900,7 @@ pub fn registry_entry(clean_name: &str) -> Option<CatalogEntry> {
         "ARGON2I" => Some((
             "Argon2i".to_string(),
             CryptoType::Algorithm {
-                oid: "1.3.6.1.4.1.57832.5.1.3",
+                oid: "",
                 primitive: "kdf",
                 parameter_set: None,
                 functions: &["keyderive"],
@@ -1912,7 +1912,7 @@ pub fn registry_entry(clean_name: &str) -> Option<CatalogEntry> {
         "KBKDF" | "KBKDFHMAC" => Some((
             "KBKDF".to_string(),
             CryptoType::Algorithm {
-                oid: "1.3.6.1.4.1.57832.5.4.1",
+                oid: "",
                 primitive: "kdf",
                 parameter_set: None,
                 functions: &["keyderive"],
@@ -1953,7 +1953,7 @@ pub fn registry_entry(clean_name: &str) -> Option<CatalogEntry> {
         "SUNEC" => Some((
             "SUNEC".to_string(),
             CryptoType::Algorithm {
-                oid: "1.2.840.10045.2.1",
+                oid: "",
                 primitive: "pke",
                 parameter_set: Some("256"),
                 functions: &["sign", "verify"],
@@ -1964,7 +1964,7 @@ pub fn registry_entry(clean_name: &str) -> Option<CatalogEntry> {
         "SUNJCE" => Some((
             "SUNJCE".to_string(),
             CryptoType::Algorithm {
-                oid: "1.2.840.113549.1.1.1",
+                oid: "",
                 primitive: "pke",
                 parameter_set: None,
                 functions: &["sign", "verify", "encrypt"],
@@ -2022,4 +2022,39 @@ pub fn registry_entry(clean_name: &str) -> Option<CatalogEntry> {
         registry_name,
         kind,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn oid(name: &str) -> Option<String> {
+        lookup_algorithm(name)
+            .unwrap_or_else(|| panic!("{name} is not in the catalog"))
+            .1
+            .into_properties()
+            .oid
+    }
+
+    #[test]
+    fn oids_name_the_algorithm_they_are_attached_to() {
+        // Fortezza Skipjack (RFC 2876); `1.3.14.3.2.17` is the OIW Triple DES.
+        assert_eq!(oid("SKIPJACK").as_deref(), Some("2.16.840.1.101.2.1.1.4"));
+        // The GNU arc for Serpent; `1.3.6.1.4.1.11591.12.2` is the Tiger/192 hash.
+        assert_eq!(oid("SERPENT").as_deref(), Some("1.3.6.1.4.1.11591.13.2"));
+        // id-ecMQV (RFC 5480); `1.3.132.1.15` is an arc of one-pass MQV schemes with a KDF.
+        assert_eq!(oid("ECMQV").as_deref(), Some("1.3.132.1.13"));
+    }
+
+    #[test]
+    fn algorithms_without_a_registered_oid_have_none() {
+        // These carried the OID of another algorithm, a digest variant the name does not
+        // state, or an unregistered arc.
+        for name in [
+            "RC6", "XSALSA20", "ECIES", "HKDF", "BCRYPT", "ARGON2ID", "ARGON2D", "ARGON2I",
+            "KBKDF", "SUNEC", "SUNJCE",
+        ] {
+            assert_eq!(oid(name), None, "{name}");
+        }
+    }
 }
