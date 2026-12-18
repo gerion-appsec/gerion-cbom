@@ -48,6 +48,8 @@ Versions follow [Semantic Versioning](https://semver.org/). Before 1.0, a breaki
    /tmp/release-check/bin/gerion-cbom --version
    ```
 
+9. **Update the action.** In [gerion-cbom-action](https://github.com/gerion-appsec/gerion-cbom-action), set the default of the `version` input in `action.yml` and in the README to `X.Y.Z`, wait for its CI, tag the next version of the action, move the `v1` tag to it and publish the release to GitHub Marketplace. A breaking change in the action's inputs takes a new major tag, `v2`.
+
 ## If something goes wrong
 
 - **Before the approval:** delete the tag, fix the problem and tag again.
