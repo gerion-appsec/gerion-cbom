@@ -8,6 +8,16 @@ Changes that a user can notice. The format follows [Keep a Changelog](https://ke
 
 - A GitHub Action, [gerion-cbom-action](https://github.com/gerion-appsec/gerion-cbom-action), runs the scan and the check in a workflow and uploads the SARIF report to code scanning. The [CI guide](docs/guides/ci.md) uses it.
 
+### Fixed
+
+- Blowfish has the OID of its cryptlib arc, `1.3.6.1.4.1.3029.1.1`. Twofish has no OID, because none is registered. Blowfish had `1.3.6.1.4.1.3029.1.2`, a different cryptlib arc, and Twofish had `1.3.6.1.4.1.3029.1.2.1`, which is cryptlib's ElGamal.
+- Algorithm OIDs name the algorithm they are attached to:
+  - Skipjack is `2.16.840.1.101.2.1.1.4`, not Triple DES's OIW OID.
+  - Serpent is `1.3.6.1.4.1.11591.13.2`, not the Tiger/192 hash's.
+  - ECMQV is `1.3.132.1.13`, `id-ecMQV`.
+  - AES-GCM-SIV keeps the AES arc instead of taking AES-GCM's OID.
+  - RC6, XSalsa20, ECIES, HKDF, bcrypt, Argon2, KBKDF and the SunEC and SunJCE providers have no OID. Each carried another algorithm's OID, a digest variant its name does not state, or an unregistered arc.
+
 ## [0.8.0] - 2026-12-17
 
 ### Changed
