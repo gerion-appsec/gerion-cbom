@@ -163,10 +163,14 @@ impl Grammar for KotlinGrammar {
         Some([left, op, right])
     }
 
-    /// `<value> as <type>` (`as?` included).
+    /// `<value> as <type>` (`as?` included). A simple type is its name, which has a value.
     fn cast_parts(n: Node<'_>) -> [Option<Node<'_>>; 2] {
         let parts = named(n);
-        [parts.first().copied(), parts.last().copied()]
+        let ty = parts.last().map(|ty| match named(*ty).as_slice() {
+            [name] if ty.kind() == "user_type" => *name,
+            _ => *ty,
+        });
+        [parts.first().copied(), ty]
     }
 
     /// The value of a `value_argument`: its last named child, after `name =` or `*`.

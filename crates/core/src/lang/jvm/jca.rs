@@ -573,6 +573,10 @@ impl<S: JvmSyntax> JvmAnalysis<'_, S> {
         if let Some(val) = self.handle_okhttp_call(call, target, &class_path) {
             return val;
         }
+        // TLS through Apache HttpClient, Netty and HttpsURLConnection
+        if let Some(val) = self.handle_tls_call(call, target, &class_path, class) {
+            return val;
+        }
         if let Some(receiver) = okio_receiver
             && let Some(val) = self.handle_okio_call(call, &receiver, &class_path, class)
         {
@@ -706,13 +710,7 @@ impl<S: JvmSyntax> JvmAnalysis<'_, S> {
             .first()
             .and_then(|a| S::array_items(*a, self.core.code))
         {
-            let literals: Vec<(Node, String)> = items
-                .into_iter()
-                .filter_map(|elem| match self.value(elem) {
-                    Value::Literal(s) => Some((elem, s)),
-                    _ => None,
-                })
-                .collect();
+            let literals = self.literals(&items);
             if method == "setEnabledCipherSuites" {
                 // One TLS protocol per call with all its suites, recorded at each suite
                 // literal so every line keeps its occurrence.

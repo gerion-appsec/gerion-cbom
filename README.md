@@ -102,7 +102,7 @@ report = gerion_cbom.policy.evaluate_bom(bom, profile="nist-ir-8547")
 
 | Language | Libraries recognised from imports |
 | --- | --- |
-| Java, Kotlin | JCA/JCE, Bouncy Castle, Google Tink, AndroidX Security Crypto, OkHttp, Okio, kotpass, Apache Commons Crypto, Conscrypt, XML Digital Signature, Apache Santuario, JJWT, jose4j, Nimbus JOSE+JWT, Auth0 java-jwt, Spring Security Crypto, Apache Shiro, liboqs-java, WebAuthn4J, OpenSAML, Password4j, WildFly Elytron, jBCrypt, argon2-jvm, AWS KMS SDK, LazySodium, Jasypt, Keyczar, EdDSA-Java |
+| Java, Kotlin | JCA/JCE, Bouncy Castle, Google Tink, AndroidX Security Crypto, OkHttp, Okio, Apache HttpClient, Netty, kotpass, Apache Commons Crypto, Conscrypt, XML Digital Signature, Apache Santuario, JJWT, jose4j, Nimbus JOSE+JWT, Auth0 java-jwt, Spring Security Crypto, Apache Shiro, liboqs-java, WebAuthn4J, OpenSAML, Password4j, WildFly Elytron, jBCrypt, argon2-jvm, AWS KMS SDK, LazySodium, Jasypt, Keyczar, EdDSA-Java |
 | Python | pyca/cryptography, PyCryptodome, PyNaCl, Google Tink, Boto3/AWS, M2Crypto, Keyczar, python-jose, PyJWT, liboqs-python, argon2-cffi, bcrypt, passlib, PyOTP, pyOpenSSL, josepy, and the standard library (hashlib, hmac, secrets, ssl) |
 
 New languages are added as plugins; see [Adding a language](docs/development/adding-a-language.md).

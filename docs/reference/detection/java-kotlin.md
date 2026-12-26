@@ -70,6 +70,7 @@ Values that arrive through a call have confidence 0.4 and are reported at every 
 | AndroidX Security | `MasterKey`, `MasterKeys`, `EncryptedSharedPreferences`, `EncryptedFile` and their schemes |
 | JJWT, jose4j, Nimbus JOSE+JWT, Auth0 java-jwt | JWA identifiers, signers, encrypters and key generators, and Nimbus algorithm families (`JWSAlgorithm.Family.EC` is `ECDSA`, without a hash or a curve). The `none` algorithm is [recorded as a property](../cbom-format.md#scan-coverage) |
 | OkHttp | `CertificatePinner` hashes, `TlsVersion`, `ConnectionSpec`, `CipherSuite` |
+| Apache HttpClient 4 and 5, Netty, `HttpsURLConnection` | [TLS](files-and-tls.md#tls-configuration) connections: `SSLConnectionSocketFactory`, `SslContextBuilder`, `SslContext.newHandler`, `SslHandler`, `setSSLSocketFactory` |
 | Okio | Hashes and HMACs on `ByteString`, `Buffer`, `HashingSink` and `HashingSource` |
 | Google Tink | `KeyTemplates`, key manager templates, `KeysetHandle.generateNew` |
 | Spring Security Crypto, Apache Shiro | Password encoders, ciphers and hash services |
