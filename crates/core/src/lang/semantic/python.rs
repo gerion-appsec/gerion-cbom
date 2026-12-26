@@ -1267,10 +1267,7 @@ impl PythonAnalysis<'_> {
 
     /// Step 3.8 — `argon2.PasswordHasher`, `argon2.low_level.hash_secret[_raw]`.
     fn argon2(&mut self, f: Node, path: &str, args: &[Node], provider: Option<String>) -> Value {
-        if args
-            .iter()
-            .any(|a| matches!(a.kind(), "dictionary_splat" | "list_splat"))
-        {
+        if has_unpacked_argument(args) {
             return Value::Unknown;
         }
         let low_level = matches!(
@@ -1768,8 +1765,10 @@ impl PythonAnalysis<'_> {
             Some(Value::Path(p)) if p.starts_with("ecdsa.") => {
                 p.rsplit('.').next().map(str::to_string)
             }
-            // The library's default curve.
-            None if curve_at.is_some() && kind.is_some() => Some("NIST192p".into()),
+            // The library's default curve, unless an unpacked argument may hold another.
+            None if curve_at.is_some() && kind.is_some() && !has_unpacked_argument(args) => {
+                Some("NIST192p".into())
+            }
             _ => None,
         };
         let curve = curve_name
@@ -2456,7 +2455,7 @@ impl PythonAnalysis<'_> {
                 path.as_str(),
                 "grpc.ssl_channel_credentials" | "grpc.ssl_server_credentials"
             ) {
-                self.emit_protocol(f, "TLS", &path, Some(pypi::GRPC.into()));
+                self.emit_protocol(f, "TLS", &path, None);
                 return Value::Unknown;
             }
             // LibOQS-Python
@@ -3593,6 +3592,13 @@ fn python_hash_name(name: &str) -> String {
         return name.replace('_', "");
     }
     name.replace('_', "-")
+}
+
+/// Whether a call unpacks a sequence or a mapping (`f(*args)`, `f(**options)`), so an argument
+/// that is not written may still be given.
+fn has_unpacked_argument(args: &[Node]) -> bool {
+    args.iter()
+        .any(|a| matches!(a.kind(), "dictionary_splat" | "list_splat"))
 }
 
 /// The registry name of the python-ecdsa curve object `name` (`NIST256p`).

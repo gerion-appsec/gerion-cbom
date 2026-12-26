@@ -19,7 +19,7 @@ use crate::catalog::{CryptoType, lookup_algorithm};
 use crate::ecosystem::pypi;
 use crate::finding::{Confidence, FileLocation};
 use crate::identifiers::{StandardIdentifier, lookup_noise, lookup_standard_identifier};
-use crate::lang::python::syntax::PythonGrammar;
+use crate::lang::python::syntax::{PythonGrammar, bytes_text};
 use std::collections::{HashMap, HashSet};
 use tree_sitter::Node;
 
@@ -600,8 +600,9 @@ impl PythonAnalysis<'_> {
                 Value::Literal(text) => self.py_standard_identifier_string(n, text),
                 // `b"ssh-ed25519"`: the value keeps only the length, the source has the text.
                 Value::Bytes(_) => {
-                    let text = self.text(n);
-                    self.py_standard_identifier_string(n, &text[2..text.len() - 1]);
+                    if let Some(text) = bytes_text(self.text(n)) {
+                        self.py_standard_identifier_string(n, text);
+                    }
                 }
                 _ => {}
             },
@@ -724,7 +725,7 @@ impl PythonAnalysis<'_> {
                     };
                     curve.map(|c| ("EC".into(), "pke", None, Some(c.into())))
                 } else if let Some(key) = ppath.strip_prefix("asymmetric.")
-                    && n.parent().is_some_and(|p| p.kind() == "pair")
+                    && self.is_mapped_value(n)
                 {
                     resolve_pyca_key_class(key).map(|(alg, prim)| (alg.into(), prim, None, None))
                 } else {
@@ -757,6 +758,24 @@ impl PythonAnalysis<'_> {
             self.core.findings[idx].location.confidence = ref_confidence;
             self.record_ref_finding(n, idx);
         }
+    }
+
+    /// Whether `n` is a value of a dictionary, other than the fields of a `TypedDict`, which are
+    /// type annotations.
+    fn is_mapped_value(&self, n: Node) -> bool {
+        let Some(pair) = n.parent().filter(|p| p.kind() == "pair") else {
+            return false;
+        };
+        let function = pair
+            .parent()
+            .and_then(|dictionary| dictionary.parent())
+            .filter(|arguments| arguments.kind() == "argument_list")
+            .and_then(|arguments| arguments.parent())
+            .and_then(|call| call.child_by_field_name("function"));
+        !function.is_some_and(|f| {
+            matches!(self.value(f), Value::Path(p)
+                if matches!(p.as_str(), "typing.TypedDict" | "typing_extensions.TypedDict"))
+        })
     }
 
     /// When `algorithms.AES` appears inside a tuple/dict/list alongside `modes.CTR`,

@@ -20,8 +20,6 @@ pub(crate) const PASSLIB: &str = "pkg:pypi/passlib";
 pub(crate) const PYTHON_STDLIB: &str = "pkg:pypi/python";
 /// PURL of pyca/cryptography.
 pub(crate) const PYCA: &str = "pkg:pypi/cryptography";
-/// PURL of gRPC.
-pub(crate) const GRPC: &str = "pkg:pypi/grpcio";
 /// PURL of `PyCryptodome`.
 pub(crate) const PYCRYPTODOME: &str = "pkg:pypi/pycryptodome";
 

@@ -488,6 +488,8 @@ def test_python_ecdsa(tmp_path: Path, version: str, schema: SchemaVersion) -> No
         "edwards = SigningKey.generate(Ed25519)\n"
         "exchange = ECDH(curve=ecdsa.NIST384p)\n"
         "unknown = SigningKey.generate(curve=chosen)\n"
+        "options = SigningKey.generate(**options)\n"
+        "parts = SigningKey.from_string(*parts)\n"
     )
     (tmp_path / "own.py").write_text("from myapp.ecdsa import SigningKey\nSigningKey.generate()\n")
     bom = scan_and_validate(tmp_path, version, schema)
@@ -495,7 +497,7 @@ def test_python_ecdsa(tmp_path: Path, version: str, schema: SchemaVersion) -> No
     assert algorithms == {
         "ECDSA-P-256": [4, 5],
         "ECDSA-secp256k1": [6],
-        "ECDSA": [7, 11],
+        "ECDSA": [7, 11, 12, 13],
         "ECDSA-P-192": [8],
         "Ed25519": [9],
         "ECDH-P-384": [10],
@@ -530,3 +532,19 @@ def test_noise_protocol_names(tmp_path: Path, version: str, schema: SchemaVersio
         "AES-256-GCM": [2],
         "SHA-512": [2],
     }
+
+
+@pytest.mark.parametrize("literal", ['b"ssh-ed25519"', "B'ssh-ed25519'", 'b"""ssh-ed25519"""'])
+def test_identifiers_in_bytes_literals(tmp_path: Path, literal: str) -> None:
+    (tmp_path / "names.py").write_text(f"NAMES = [{literal}]\n")
+    assert _lines(scan_and_validate(tmp_path, *VERSIONS[-1])) == {"Ed25519": [1]}
+
+
+def test_typed_dict_fields_are_not_uses(tmp_path: Path) -> None:
+    (tmp_path / "types.py").write_text(
+        "from typing import TypedDict\n"
+        "from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey\n"
+        'Fields = TypedDict("Fields", {"key": Ed25519PrivateKey})\n'
+        'CLASSES = dict({"ed25519": Ed25519PrivateKey})\n'
+    )
+    assert _lines(scan_and_validate(tmp_path, *VERSIONS[-1])) == {"Ed25519": [4]}

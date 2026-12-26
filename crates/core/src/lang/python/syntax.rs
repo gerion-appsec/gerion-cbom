@@ -55,8 +55,7 @@ impl Grammar for PythonGrammar {
     fn string(n: Node<'_>, code: &str) -> Value {
         let text = &code[n.byte_range()];
         if text.starts_with(['b', 'B']) {
-            text.get(2..text.len().saturating_sub(1))
-                .filter(|v| v.is_ascii() && !v.contains(['\\', '"', '\'']))
+            bytes_text(text)
                 .and_then(|v| u32::try_from(v.len()).ok())
                 .map(Value::Bytes)
                 .unwrap_or_default()
@@ -123,6 +122,15 @@ const PASS_THROUGH: &[&str] = &[
     "subscript",
     "await",
 ];
+
+/// The text of the bytes literal `literal` (`b"…"`), when it is plain ASCII without escapes or
+/// quotes inside.
+pub(in crate::lang) fn bytes_text(literal: &str) -> Option<&str> {
+    let quoted = literal.strip_prefix(['b', 'B'])?;
+    let quote = quoted.chars().next().filter(|c| matches!(c, '"' | '\''))?;
+    let text = quoted.trim_matches(quote);
+    (text.is_ascii() && !text.contains(['\\', '"', '\''])).then_some(text)
+}
 
 /// The text of `n`.
 fn text<'t>(n: Node<'_>, code: &'t str) -> &'t str {
