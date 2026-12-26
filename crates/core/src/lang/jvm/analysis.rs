@@ -171,11 +171,7 @@ impl<'a, S: JvmSyntax> JvmAnalysis<'a, S> {
                     import.starts_with(&format!("{package}."))
                         && import.ends_with(&format!(".{head}"))
                 })
-                || self
-                    .java
-                    .project
-                    .package_name()
-                    .is_some_and(|p| p == *package || p.starts_with(&format!("{package}.")))
+                || self.is_in_own_package(package)
         })
     }
 
@@ -198,12 +194,15 @@ impl<'a, S: JvmSyntax> JvmAnalysis<'a, S> {
             return true;
         }
         path.starts_with(char::is_uppercase)
-            && (self.has_wildcard(package)
-                || self
-                    .java
-                    .project
-                    .package_name()
-                    .is_some_and(|p| p == package || p.starts_with(&format!("{package}."))))
+            && (self.has_wildcard(package) || self.is_in_own_package(package))
+    }
+
+    /// Whether the file itself is in `package` or a package below it.
+    pub(super) fn is_in_own_package(&self, package: &str) -> bool {
+        self.java
+            .project
+            .package_name()
+            .is_some_and(|p| p == package || p.starts_with(&format!("{package}.")))
     }
 
     /// The owner and name, in a method key, of the Kotlin top-level function that the

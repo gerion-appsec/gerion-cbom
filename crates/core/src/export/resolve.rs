@@ -24,6 +24,8 @@ use super::naming::{
 #[derive(Debug, Clone)]
 pub(super) struct AlgoOccurrence {
     pub(super) identity: AlgoIdentity,
+    /// The name it was found with, before normalisation: the one its keys refer to.
+    pub(super) found_name: String,
     pub(super) path: String,
     pub(super) line: usize,
     pub(super) offset: usize,
@@ -82,6 +84,7 @@ pub(super) fn resolve_findings(
             .unwrap_or("");
         match asset_type {
             "algorithm" => {
+                let found_name = finding.name.clone();
                 normalize_algorithm_for_version(&mut finding, version);
                 let algo_props = finding
                     .properties
@@ -99,6 +102,7 @@ pub(super) fn resolve_findings(
                 .canonical();
                 algo_occurrences.push(AlgoOccurrence {
                     identity,
+                    found_name,
                     path: finding.location.path.clone(),
                     line: finding.location.line,
                     offset: finding.location.offset,
@@ -213,7 +217,7 @@ fn link_materials_per_occurrence(
                 algo.path.as_str(),
                 algo.line,
                 algo.offset,
-                algo.finding.name.as_str(),
+                algo.found_name.as_str(),
             );
             (site, idx)
         })

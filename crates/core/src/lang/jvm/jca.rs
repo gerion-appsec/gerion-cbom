@@ -123,20 +123,18 @@ impl<S: JvmSyntax> JvmAnalysis<'_, S> {
     ) -> bool {
         class_path.starts_with(&format!("{prefix}."))
             || (!class_path.contains('.')
-                && (self.has_wildcard(prefix)
-                    || self
-                        .java
-                        .project
-                        .package_name()
-                        .is_some_and(|p| p == prefix || p.starts_with(&format!("{prefix}.")))))
+                && (self.has_wildcard(prefix) || self.is_in_own_package(prefix)))
     }
 
     /// Whether the class `class_path` constructed at `target` can be the class of its name in
-    /// `package`. A type the file declares is its own. A file with neither a package nor
-    /// imports, such as a snippet, says nothing about where its other classes come from, and is
-    /// read as using the library's.
+    /// `package`. A type the file declares is its own, unless the file is the library's. A file
+    /// with neither a package nor imports, such as a snippet, says nothing about where its other
+    /// classes come from, and is read as using the library's.
     pub(super) fn may_construct(&mut self, target: Node, class_path: &str, package: &str) -> bool {
-        if !class_path.contains('.') && self.declares_type(target, class_path) {
+        if !class_path.contains('.')
+            && !self.is_in_own_package(package)
+            && self.declares_type(target, class_path)
+        {
             return false;
         }
         let unstated = !class_path.contains('.')

@@ -204,6 +204,17 @@ def test_a_key_taken_from_a_pair_has_the_algorithm_of_the_pair(
     assert parent == [algorithm["bom-ref"]]
 
 
+@pytest.mark.parametrize("version", ["1.6", "1.7"])
+def test_a_key_finds_an_algorithm_whose_name_is_normalised(tmp_path: Path, version: str) -> None:
+    (tmp_path / "a.py").write_text(
+        "from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey\n"
+        "key = X25519PrivateKey.generate()\n"
+    )
+    bom = json.loads(gerion_cbom.scan_directory(str(tmp_path), spec_version=version))
+    names = {c["name"] for c in bom["components"] if c["type"] == "cryptographic-asset"}
+    assert names == {"x25519", "x25519-private-key"}
+
+
 def test_java_wildcard_imports(tmp_path):
     (tmp_path / "WildcardBc.java").write_text(
         "import org.bouncycastle.crypto.modes.*;\n"

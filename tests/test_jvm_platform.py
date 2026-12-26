@@ -724,6 +724,16 @@ def test_a_project_class_with_a_library_name_is_not_the_library(
     assert _by_name(_scan(tmp_path, name, source)) == {}
 
 
+def test_a_class_declared_in_the_library_itself_is_the_library(tmp_path: Path) -> None:
+    source = (
+        "package org.springframework.security.crypto.scrypt;\n"
+        "class SCryptPasswordEncoder {\n"
+        "    static Object create() { return new SCryptPasswordEncoder(); }\n"
+        "}\n"
+    )
+    assert _by_name(_scan(tmp_path, "SCryptPasswordEncoder.java", source)) == {"scrypt": [3]}
+
+
 def test_spongy_castle_is_bouncy_castle(tmp_path: Path) -> None:
     source = (
         "import org.spongycastle.crypto.engines.AESEngine;\nclass A { Object o = new AESEngine(); }"

@@ -22,6 +22,7 @@ Changes that a user can notice. The format follows [Keep a Changelog](https://ke
 
 ### Fixed
 
+- Keys of algorithms whose registry name differs from the library's, such as pyca's `X25519PrivateKey.generate()`, link to their own algorithm.
 - Java and Kotlin: a key taken from a known pair (`PrivateKey key = pair.getPrivate()`) links to the algorithm of that pair, with its confidence.
 - Java and Kotlin: constructing a project class that shares its name with one of the JCA, Bouncy Castle or Spring Security, such as an own `SecureRandom`, `AESEngine` or `BCryptPasswordEncoder`, reports nothing. The constructor was matched by its bare name, whatever the file imported or declared.
 - Java and Kotlin: `new java.security.SecureRandom()` and, in Kotlin, `SecureRandom` imported under an alias are reported.
