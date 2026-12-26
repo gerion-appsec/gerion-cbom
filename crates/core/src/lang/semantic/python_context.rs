@@ -18,7 +18,7 @@ use super::{
 use crate::catalog::{CryptoType, lookup_algorithm};
 use crate::ecosystem::pypi;
 use crate::finding::{Confidence, FileLocation};
-use crate::identifiers::lookup_standard_identifier;
+use crate::identifiers::{StandardIdentifier, lookup_noise, lookup_standard_identifier};
 use crate::lang::python::syntax::PythonGrammar;
 use std::collections::{HashMap, HashSet};
 use tree_sitter::Node;
@@ -797,14 +797,16 @@ impl PythonAnalysis<'_> {
         None
     }
 
-    /// Step 3.11.2 — Emit standard JWA / SSH / TLS algorithm identifier strings
+    /// Step 3.11.2 — Emit standard JWA / SSH / TLS / Noise algorithm identifier strings
     /// appearing as dict keys, comparisons, arguments, or table/container items.
     fn py_standard_identifier_string(&mut self, n: Node, raw: &str) {
         // The table lookup first: it spares the ancestor walk for almost every string.
-        let Some(id) = lookup_standard_identifier(raw) else {
-            return;
-        };
-        if !is_identifier_string_context(n, self.core.code) {
+        let noise = lookup_noise(raw);
+        let ids: Vec<StandardIdentifier> = lookup_standard_identifier(raw)
+            .into_iter()
+            .chain(noise.into_iter().flatten())
+            .collect();
+        if ids.is_empty() || !is_identifier_string_context(n, self.core.code) {
             return;
         }
         let is_default = n
@@ -815,8 +817,10 @@ impl PythonAnalysis<'_> {
         } else {
             Confidence::Resolved
         };
-        let idx = self.emit_standard_identifier(n, self.text(n), raw, id, conf, None);
-        self.record_ref_finding(n, idx);
+        for id in ids {
+            let idx = self.emit_standard_identifier(n, self.text(n), raw, id, conf, None);
+            self.record_ref_finding(n, idx);
+        }
     }
 }
 

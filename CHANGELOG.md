@@ -13,6 +13,8 @@ Changes that a user can notice. The format follows [Keep a Changelog](https://ke
 - Python: pyca certificates and certificate requests that are loaded or built (`x509.load_pem_x509_certificate`, `x509.CertificateBuilder`), as an `X.509` certificate, and `x509.random_serial_number`.
 - Python: pyca Ed25519, Ed448, X25519 and X448 key classes in a table that maps names to them.
 - Python: SSH, JWA and TLS identifiers written as bytes (`b"ssh-ed25519"`) or as the default of a parameter, the latter with confidence 0.6.
+- Python: the `ecdsa` library (keys, curve, signatures and ECDH) and TLS credentials of gRPC (`grpc.ssl_channel_credentials`, `grpc.ssl_server_credentials`).
+- Python: Noise protocol names (`"Noise_XX_25519_ChaChaPoly_SHA256"`), as their key exchange, cipher and hash.
 
 ### Fixed
 

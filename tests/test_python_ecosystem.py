@@ -472,3 +472,61 @@ def test_standard_identifiers_as_bytes_and_defaults(
         if c["type"] == "cryptographic-asset"
     }
     assert confidence["RSA-PKCS1-1.5-SHA-256"] == confidence["ECDSA-P-384-SHA-384"] == 0.6
+
+
+@pytest.mark.parametrize("version,schema", VERSIONS)
+def test_python_ecdsa(tmp_path: Path, version: str, schema: SchemaVersion) -> None:
+    (tmp_path / "keys.py").write_text(
+        "import ecdsa\n"
+        "from ecdsa import ECDH, SECP256k1, SigningKey, VerifyingKey\n"
+        "from ecdsa.curves import Ed25519\n"
+        "key = SigningKey.generate(curve=ecdsa.NIST256p)\n"
+        "key.sign(b'data')\n"
+        "public = VerifyingKey.from_string(raw, curve=SECP256k1)\n"
+        "loaded = SigningKey.from_pem(pem)\n"
+        "default = SigningKey.generate()\n"
+        "edwards = SigningKey.generate(Ed25519)\n"
+        "exchange = ECDH(curve=ecdsa.NIST384p)\n"
+        "unknown = SigningKey.generate(curve=chosen)\n"
+    )
+    (tmp_path / "own.py").write_text("from myapp.ecdsa import SigningKey\nSigningKey.generate()\n")
+    bom = scan_and_validate(tmp_path, version, schema)
+    algorithms = {name: _lines(bom)[name] for name in algorithms_by_name(bom)}
+    assert algorithms == {
+        "ECDSA-P-256": [4, 5],
+        "ECDSA-secp256k1": [6],
+        "ECDSA": [7, 11],
+        "ECDSA-P-192": [8],
+        "Ed25519": [9],
+        "ECDH-P-384": [10],
+    }
+    assert any(c.get("purl") == "pkg:pypi/ecdsa" for c in bom["components"])
+
+
+@pytest.mark.parametrize("version,schema", VERSIONS)
+def test_grpc_tls_credentials(tmp_path: Path, version: str, schema: SchemaVersion) -> None:
+    (tmp_path / "channels.py").write_text(
+        "import grpc\n"
+        "client = grpc.ssl_channel_credentials(ca)\n"
+        "server = grpc.ssl_server_credentials(pairs)\n"
+        "plain = grpc.insecure_channel('localhost:50051')\n"
+    )
+    (tmp_path / "plain.py").write_text("import grpc\ngrpc.insecure_channel('localhost:50051')\n")
+    assert _lines(scan_and_validate(tmp_path, version, schema)) == {"TLS": [2, 3]}
+
+
+@pytest.mark.parametrize("version,schema", VERSIONS)
+def test_noise_protocol_names(tmp_path: Path, version: str, schema: SchemaVersion) -> None:
+    (tmp_path / "noise.py").write_text(
+        'connection = NoiseConnection.from_name(b"Noise_XX_25519_ChaChaPoly_SHA256")\n'
+        'PROTOCOL = "Noise_IK_448_AESGCM_SHA512"\n'
+        'LABEL = "Noise_level_of_the_room"\n'
+    )
+    assert _lines(scan_and_validate(tmp_path, version, schema)) == {
+        "x25519": [1],
+        "ChaCha20-Poly1305": [1],
+        "SHA-256": [1],
+        "x448": [2],
+        "AES-256-GCM": [2],
+        "SHA-512": [2],
+    }

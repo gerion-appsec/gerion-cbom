@@ -20,6 +20,8 @@ pub(crate) const PASSLIB: &str = "pkg:pypi/passlib";
 pub(crate) const PYTHON_STDLIB: &str = "pkg:pypi/python";
 /// PURL of pyca/cryptography.
 pub(crate) const PYCA: &str = "pkg:pypi/cryptography";
+/// PURL of gRPC.
+pub(crate) const GRPC: &str = "pkg:pypi/grpcio";
 /// PURL of `PyCryptodome`.
 pub(crate) const PYCRYPTODOME: &str = "pkg:pypi/pycryptodome";
 
@@ -81,6 +83,7 @@ impl Ecosystem for PyPi {
 static LIBRARIES: &[LibraryRule] = &[
     LibraryRule::package(&["cryptography"], "pyca/cryptography", PYCA),
     LibraryRule::package(&["Crypto", "Cryptodome"], "PyCryptodome", PYCRYPTODOME),
+    LibraryRule::package(&["ecdsa"], "python-ecdsa", "pkg:pypi/ecdsa"),
     LibraryRule::package(&["nacl"], "PyNaCl", "pkg:pypi/pynacl"),
     LibraryRule::package(&["tink"], "Google Tink (Python)", "pkg:pypi/tink"),
     LibraryRule::package(&["botocore", "boto3"], "AWS SDK (Boto3)", "pkg:pypi/boto3"),
