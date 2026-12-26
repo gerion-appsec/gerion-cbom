@@ -37,6 +37,28 @@ struct JcaFactory<'s> {
     resolved: bool,
 }
 
+/// The packages of the key and parameter specifications [`key_spec_algorithm`] names.
+const KEY_SPEC_PACKAGES: [&str; 3] = [
+    "java.security.spec",
+    "javax.crypto.spec",
+    "org.bouncycastle.jce.spec",
+];
+
+/// The algorithm and primitive of a specification class that belongs to one algorithm
+/// (`RSAPublicKeySpec`, `DHParameterSpec`), named as `KeyFactory` names them.
+fn key_spec_algorithm(class: &str) -> Option<(&'static str, &'static str)> {
+    match class {
+        "RSAPublicKeySpec"
+        | "RSAPrivateKeySpec"
+        | "RSAPrivateCrtKeySpec"
+        | "RSAMultiPrimePrivateCrtKeySpec" => Some(("RSA", "pke")),
+        "ECPublicKeySpec" | "ECPrivateKeySpec" => Some(("EC", "pke")),
+        "DSAPublicKeySpec" | "DSAPrivateKeySpec" => Some(("DSA", "signature")),
+        "DHPublicKeySpec" | "DHPrivateKeySpec" | "DHParameterSpec" => Some(("DH", "key-agree")),
+        _ => None,
+    }
+}
+
 /// The facts of a `Value::Service` receiver that `JvmAnalysis::handle_service_call` needs.
 #[derive(Clone, Copy)]
 struct ServiceCall<'v> {
@@ -1393,7 +1415,18 @@ impl<S: JvmSyntax> JvmAnalysis<'_, S> {
                 );
                 Some(Value::Algorithm(name))
             }
-            _ => None,
+            _ => {
+                let (algorithm, primitive) = key_spec_algorithm(class)?;
+                let package = KEY_SPEC_PACKAGES
+                    .iter()
+                    .find(|package| self.may_construct(class_path, package))?;
+                let provider = provider_purl_for_path(&maven::Maven, package);
+                self.algorithm(
+                    target,
+                    AlgorithmSpec::new(class, algorithm, primitive).provider(provider),
+                );
+                Some(Value::Unknown)
+            }
         }
     }
 

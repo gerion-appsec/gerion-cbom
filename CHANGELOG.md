@@ -4,6 +4,12 @@ Changes that a user can notice. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Added
+
+- Kotlin: Auth0 `Algorithm.RSA256(…)` and the other factories, as in Java.
+- Java and Kotlin: Nimbus algorithm families (`JWSAlgorithm.Family.EC`), as the algorithm without a hash or a curve.
+- Java and Kotlin: `DHParameterSpec` and the RSA, EC, DSA and DH key specifications, as their algorithm.
+
 ### Fixed
 
 - Java and Kotlin: a project class that shares its name with a library's, such as an own `SecureRandom` or `AESEngine`, reports nothing. The constructor was matched by its bare name, whatever the file imported.

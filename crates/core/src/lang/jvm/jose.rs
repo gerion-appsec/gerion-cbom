@@ -222,6 +222,22 @@ fn nimbus_jws_jwa(name: &str) -> Option<&'static str> {
     }
 }
 
+/// The algorithm and primitive a Nimbus `JWSAlgorithm.Family` or `JWEAlgorithm.Family` constant
+/// stands for. A family fixes no hash, curve or key size. `None` for a family that spans several
+/// algorithms (`SIGNATURE`).
+fn nimbus_family(owner: &str, name: &str) -> Option<(&'static str, &'static str)> {
+    match (owner, name) {
+        ("JWSAlgorithm" | "JWEAlgorithm", "RSA") => Some(("RSA", "pke")),
+        ("JWSAlgorithm", "EC") => Some(("ECDSA", "signature")),
+        ("JWSAlgorithm", "ED") => Some(("EdDSA", "signature")),
+        ("JWSAlgorithm", "HMAC_SHA") => Some(("HMAC", "mac")),
+        ("JWEAlgorithm", "ECDH_ES") => Some(("ECDH", "key-agree")),
+        ("JWEAlgorithm", "AES_KW") => Some(("AES-KeyWrap", "key-wrap")),
+        ("JWEAlgorithm", "AES_GCM_KW") => Some(("AES-GCM", "ae")),
+        _ => None,
+    }
+}
+
 /// Map a Nimbus `JWEAlgorithm.*` constant name to a JWA identifier.
 fn nimbus_jwe_jwa(name: &str) -> Option<&'static str> {
     match name {
@@ -760,6 +776,36 @@ impl<S: JvmSyntax> JvmAnalysis<'_, S> {
             let idx = self.core.findings.len() - 1;
             self.record_ref_finding(n, idx);
             return Some(Value::Curve(curve.unwrap_or(algorithm).into()));
+        }
+
+        // Nimbus algorithm families: JWSAlgorithm.Family.RSA. `Family.RSA.contains(alg)` only
+        // compares.
+        if let Some(owner) = path.strip_suffix(".Family")
+            && self.is_class_of(owner, "com.nimbusds.jose")
+            && let Some((algorithm, primitive)) =
+                nimbus_family(owner.rsplit('.').next().unwrap_or(owner), name)
+        {
+            let compared = n
+                .parent()
+                .and_then(|p| {
+                    S::method_call(p, self.core.code)
+                        .or_else(|| p.parent().and_then(|p| S::method_call(p, self.core.code)))
+                })
+                .is_some_and(|call| {
+                    call.receiver == Some(n)
+                        && call
+                            .name
+                            .is_some_and(|m| self.text(m).starts_with("contains"))
+                });
+            if compared || self.is_inside_java_assertion(n) {
+                return Some(Value::Unknown);
+            }
+            self.algorithm(
+                n,
+                AlgorithmSpec::new(&format!("Family.{name}"), algorithm, primitive)
+                    .provider(Some(maven::NIMBUS.into())),
+            );
+            return Some(Value::Unknown);
         }
 
         // 3. Nimbus JOSE+JWT: JWSAlgorithm.*, JWEAlgorithm.*, EncryptionMethod.*, Algorithm.NONE
@@ -2029,10 +2075,15 @@ impl<S: JvmSyntax> JvmAnalysis<'_, S> {
         }
 
         // ── 4. Auth0 java-jwt ────────────────────────────────────────────────────
-        if !constructor
-            && class == "Algorithm"
-            && let Some(jwa_id) = auth0_factory_jwa(method)
-            && self.is_in_package_or_imported(class_path, "com.auth0.jwt")
+        // Kotlin reads `Algorithm.RSA256(…)`, upper case, as a constructor.
+        let (factory_class, factory) = if constructor {
+            class_path.rsplit_once('.').unwrap_or_default()
+        } else {
+            (class_path, method)
+        };
+        if factory_class.rsplit('.').next() == Some("Algorithm")
+            && let Some(jwa_id) = auth0_factory_jwa(factory)
+            && self.is_in_package_or_imported(factory_class, "com.auth0.jwt")
         {
             let purl = Some(maven::AUTH0.into());
             let bits = args.iter().find_map(|a| match self.value(*a) {
@@ -2042,7 +2093,7 @@ impl<S: JvmSyntax> JvmAnalysis<'_, S> {
             let origin = self.emit_java_jwa(
                 method_node,
                 JwaSpec {
-                    symbol: &format!("Algorithm.{method}"),
+                    symbol: &format!("Algorithm.{factory}"),
                     jwa_id,
                     function: None,
                     confidence: Confidence::Direct,

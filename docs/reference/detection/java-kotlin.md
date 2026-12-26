@@ -20,6 +20,7 @@ A rule applies only to the real library class: imported by name, by wildcard, or
 | `Cipher.getInstance("AES/GCM/NoPadding")` | `AES-GCM`, with mode and padding |
 | `Signature.getInstance("SHA256withRSA")` | `RSA-PKCS1-1.5-SHA-256` |
 | `KeyGenerator` for `AES`, then `init(256)` and `generateKey()` | `AES-256` and a linked 256-bit `secret-key` |
+| `new RSAPublicKeySpec(n, e)`, `new DHParameterSpec(p, g)` | `RSA`, `DH`: the algorithm the specification belongs to |
 | `KeyStore.getInstance("PKCS12")` | Keystore `PKCS12` |
 | `SSLContext.getInstance("TLSv1.2")` | Protocol `TLSv1.2` |
 | `MessageDigest.getInstance(f ? "SHA-256" : "MD5")` | Both, with confidence 0.4 |
@@ -67,7 +68,7 @@ Values that arrive through a call have confidence 0.4 and are reported at every 
 | Bouncy Castle | Engines, digests, modes, signers, key pair generators and their parameters, including Keccak, RIPEMD-160, BLAKE2, SM3, SM4, Twofish, Serpent, Camellia, Salsa20 and ChaCha20 |
 | Android Keystore | `KeyProperties` constants. `KeyGenParameterSpec.Builder` and `KeyProtection.Builder`: algorithm, size, mode, padding, curve and digests |
 | AndroidX Security | `MasterKey`, `MasterKeys`, `EncryptedSharedPreferences`, `EncryptedFile` and their schemes |
-| JJWT, jose4j, Nimbus JOSE+JWT, Auth0 java-jwt | JWA identifiers, signers, encrypters and key generators. The `none` algorithm is [recorded as a property](../cbom-format.md#scan-coverage) |
+| JJWT, jose4j, Nimbus JOSE+JWT, Auth0 java-jwt | JWA identifiers, signers, encrypters and key generators, and Nimbus algorithm families (`JWSAlgorithm.Family.EC` is `ECDSA`, without a hash or a curve). The `none` algorithm is [recorded as a property](../cbom-format.md#scan-coverage) |
 | OkHttp | `CertificatePinner` hashes, `TlsVersion`, `ConnectionSpec`, `CipherSuite` |
 | Okio | Hashes and HMACs on `ByteString`, `Buffer`, `HashingSink` and `HashingSource` |
 | Google Tink | `KeyTemplates`, key manager templates, `KeysetHandle.generateNew` |

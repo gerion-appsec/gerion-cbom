@@ -344,12 +344,87 @@ class Libs {
 }
 """
 
+TOKENS_KOTLIN = """\
+import com.auth0.jwt.JWT
+import com.auth0.jwt.algorithms.Algorithm
+import com.nimbusds.jose.JWEAlgorithm
+import com.nimbusds.jose.JWSAlgorithm
+import java.math.BigInteger
+import java.security.KeyFactory
+import java.security.interfaces.RSAPublicKey
+import java.security.spec.ECPublicKeySpec
+import java.security.spec.RSAPrivateCrtKeySpec
+import java.security.spec.RSAPublicKeySpec
+import javax.crypto.spec.DHParameterSpec
+
+class Tokens {
+    fun jwt(pub: RSAPublicKey, secret: String) {
+        val rsa = Algorithm.RSA256(pub, null)
+        JWT.create().sign(rsa)
+        JWT.require(Algorithm.HMAC512(secret)).build()
+    }
+    fun families(alg: JWSAlgorithm): Boolean {
+        accept(JWSAlgorithm.Family.RSA)
+        accept(JWSAlgorithm.Family.EC)
+        accept(JWSAlgorithm.Family.HMAC_SHA)
+        accept(JWSAlgorithm.Family.ED)
+        accept(JWEAlgorithm.Family.ECDH_ES)
+        return JWSAlgorithm.Family.SIGNATURE.contains(alg) || JWSAlgorithm.Family.RSA.contains(alg)
+    }
+    fun keys(n: BigInteger, e: BigInteger) {
+        val dh = DHParameterSpec(n, e)
+        val rsa = RSAPublicKeySpec(n, e)
+        KeyFactory.getInstance("RSA").generatePublic(rsa)
+        val ec = ECPublicKeySpec(null, null)
+    }
+    fun typed(spec: Any): Boolean = spec is RSAPrivateCrtKeySpec
+}
+"""
+
+TOKENS_JAVA = """\
+import com.auth0.jwt.JWT;
+import com.auth0.jwt.algorithms.Algorithm;
+import com.nimbusds.jose.JWEAlgorithm;
+import com.nimbusds.jose.JWSAlgorithm;
+import java.math.BigInteger;
+import java.security.KeyFactory;
+import java.security.interfaces.RSAPublicKey;
+import java.security.spec.ECPublicKeySpec;
+import java.security.spec.RSAPrivateCrtKeySpec;
+import java.security.spec.RSAPublicKeySpec;
+import javax.crypto.spec.DHParameterSpec;
+
+class Tokens {
+    void jwt(RSAPublicKey pub, String secret) {
+        Algorithm rsa = Algorithm.RSA256(pub, null);
+        JWT.create().sign(rsa);
+        JWT.require(Algorithm.HMAC512(secret)).build();
+    }
+    boolean families(JWSAlgorithm alg) {
+        accept(JWSAlgorithm.Family.RSA);
+        accept(JWSAlgorithm.Family.EC);
+        accept(JWSAlgorithm.Family.HMAC_SHA);
+        accept(JWSAlgorithm.Family.ED);
+        accept(JWEAlgorithm.Family.ECDH_ES);
+        return JWSAlgorithm.Family.SIGNATURE.contains(alg) || JWSAlgorithm.Family.RSA.contains(alg);
+    }
+    void keys(BigInteger n, BigInteger e) throws Exception {
+        var dh = new DHParameterSpec(n, e);
+        var rsa = new RSAPublicKeySpec(n, e);
+        KeyFactory.getInstance("RSA").generatePublic(rsa);
+        var ec = new ECPublicKeySpec(null, null);
+    }
+    boolean typed(Object spec) { return spec instanceof RSAPrivateCrtKeySpec; }
+}
+"""
+
 PARITY = [
     pytest.param("Keys", ANDROID_KOTLIN, ANDROID_JAVA, id="android-keystore-and-androidx"),
     pytest.param("Pairs", KEYPAIR_KOTLIN, KEYPAIR_JAVA, id="android-key-pairs-and-protection"),
     pytest.param("Net", OKHTTP_KOTLIN, OKHTTP_JAVA, id="okhttp"),
     pytest.param("Hashes", OKIO_KOTLIN, OKIO_JAVA, id="okio"),
     pytest.param("Libs", LIBRARIES_KOTLIN, LIBRARIES_JAVA, id="tink-nimbus-bouncy-castle"),
+    pytest.param("Tokens", TOKENS_KOTLIN, TOKENS_JAVA, id="auth0-nimbus-families-key-specs"),
 ]
 
 
@@ -456,6 +531,22 @@ def test_tink_nimbus_and_bouncy_castle(tmp_path: Path) -> None:
     assert 14 not in [line for lines in found.values() for line in lines]
 
 
+def test_auth0_algorithms_nimbus_families_and_key_specs(tmp_path: Path) -> None:
+    found = _by_name(_scan(tmp_path, "Tokens.kt", TOKENS_KOTLIN))
+    assert found["RSA-PKCS1-1.5-SHA-256"] == [15, 16]
+    assert found["HMAC-SHA-512"] == [17]
+    # A family names the algorithm without a hash or a curve; asking whether it contains an
+    # algorithm only compares.
+    assert found["ECDSA"] == [21]
+    assert found["HMAC"] == [22]
+    assert found["EdDSA"] == [23]
+    assert found["ECDH"] == [24]
+    # A key or parameter specification names the algorithm it belongs to; a type test does not.
+    assert found["DH"] == [28]
+    assert found["EC"] == [31]
+    assert found["RSA"] == [20, 29, 30, 30]
+
+
 NEGATIVES = {
     # A project class named like the platform ones, without the import.
     "Own.kt": """\
@@ -470,6 +561,23 @@ class Own {
         val alg = KeyProperties.KEY_ALGORITHM_AES
         val d = data.sha256()
         val s = MasterKey.Builder(this).build()
+    }
+}
+""",
+    # A project's own algorithm factory, families and specifications.
+    "OwnTokens.kt": """\
+package app
+
+import com.example.Algorithm
+import com.example.JWSAlgorithm
+import com.example.DHParameterSpec
+
+class OwnTokens {
+    fun run() {
+        val a = Algorithm.RSA256(null)
+        val f = JWSAlgorithm.Family.RSA
+        val s = DHParameterSpec(null)
+        val k = RSAPublicKeySpec(null)
     }
 }
 """,
