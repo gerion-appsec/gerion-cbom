@@ -67,7 +67,7 @@ To add one, follow [Adding a language](adding-a-language.md).
 Findings become components in this order, and each step depends on the one before:
 
 1. **Normalise** names and fields for the chosen CycloneDX version.
-2. **Link** each key to its algorithm: the one found at the same call, or else the nearest compatible one in the file.
+2. **Link** each key to its algorithm: the one found at the call that creates it, also when the key is taken from a pair. A key without one keeps its type as its name.
 3. **Merge** findings with the same identity into one component that lists every location. The identity is the set of properties that make two assets the same, and it is defined in `export/identity.rs`.
 4. **Connect** them: the application depends on assets and libraries, libraries provide algorithms, and keys depend on their algorithm.
 

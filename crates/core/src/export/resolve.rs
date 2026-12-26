@@ -6,15 +6,13 @@
 //! `resolve_findings` sorts findings into algorithm and material occurrences, protocols,
 //! certificates, libraries and properties, normalises algorithms for the target schema and
 //! links each key-material occurrence to an algorithm occurrence before any merging
-//! (`link_materials_per_occurrence`: a direct link at the same site, else the nearest
-//! compatible algorithm in the file). `name_findings` exposes the same naming for the
-//! in-memory scan API. Position: first step of `export_bom`, before `graph` merges the
-//! occurrences.
+//! (`link_materials_per_occurrence`: the algorithm the key was created with, if the code
+//! tells). `name_findings` exposes the same naming for the in-memory scan API. Position: first
+//! step of `export_bom`, before `graph` merges the occurrences.
 
-use std::cmp::Reverse;
 use std::collections::HashMap;
 
-use crate::finding::{Confidence, Finding, FindingKind};
+use crate::finding::{AlgorithmLink, Finding, FindingKind};
 use crate::material::{TRUST_ANCHORS_KIND, material_kind};
 use crate::options::CycloneDxVersion;
 
@@ -29,9 +27,6 @@ pub(super) struct AlgoOccurrence {
     pub(super) path: String,
     pub(super) line: usize,
     pub(super) offset: usize,
-    pub(super) primitive: Option<String>,
-    pub(super) is_key_wrap: bool,
-    pub(super) functions: Vec<String>,
     pub(super) finding: Finding,
 }
 
@@ -43,7 +38,7 @@ pub(super) struct MaterialOccurrence {
     pub(super) mat_type: String,
     pub(super) size: Option<u32>,
     pub(super) format: Option<String>,
-    pub(super) direct_algorithm: Option<String>,
+    pub(super) direct_algorithm: Option<AlgorithmLink>,
     pub(super) finding: Finding,
 }
 
@@ -55,7 +50,7 @@ pub(super) struct ResolvedFindings {
     pub(super) property_findings: Vec<Finding>,
     pub(super) algo_occurrences: Vec<AlgoOccurrence>,
     pub(super) material_occurrences: Vec<MaterialOccurrence>,
-    pub(super) material_links: Vec<Option<(usize, bool)>>,
+    pub(super) material_links: Vec<Option<usize>>,
     pub(super) trust_anchor_findings: Vec<Finding>,
 }
 
@@ -92,16 +87,9 @@ pub(super) fn resolve_findings(
                     .properties
                     .as_ref()
                     .and_then(|p| p.algorithm_properties.as_ref());
-                let primitive = algo_props.and_then(|a| a.primitive.clone());
-                let is_key_wrap = primitive.as_deref() == Some("key-wrap")
-                    || finding.name.ends_with("-KeyWrap")
-                    || finding.name == "RFC3394";
-                let functions = algo_props
-                    .map(|a| a.crypto_functions.clone())
-                    .unwrap_or_default();
                 let identity = AlgoIdentity {
                     name: finding.name.clone(),
-                    primitive: primitive.clone(),
+                    primitive: algo_props.and_then(|a| a.primitive.clone()),
                     mode: algo_props.and_then(|a| a.mode.clone()),
                     padding: algo_props.and_then(|a| a.padding.clone()),
                     parameter_set: algo_props.and_then(|a| a.parameter_set_identifier.clone()),
@@ -114,9 +102,6 @@ pub(super) fn resolve_findings(
                     path: finding.location.path.clone(),
                     line: finding.location.line,
                     offset: finding.location.offset,
-                    primitive,
-                    is_key_wrap,
-                    functions,
                     finding,
                 });
             }
@@ -173,7 +158,7 @@ pub(super) fn resolve_findings(
         if material_kind(mat.finding.properties.as_ref()).is_some() {
             continue;
         }
-        let algorithm = link.map(|(idx, _)| algo_occurrences[idx].identity.name.as_str());
+        let algorithm = link.map(|idx| algo_occurrences[idx].identity.name.as_str());
         mat.finding.name = match (algorithm, mat.size) {
             // The type is always in the name: a private and a public key of one algorithm
             // and size are two names (`RSA-2048-private-key`, `RSA-2048-public-key`).
@@ -182,12 +167,8 @@ pub(super) fn resolve_findings(
             (None, Some(bits)) => format!("{}-{bits}", mat.mat_type),
             (None, None) => mat.mat_type.clone(),
         };
-        if let Some((idx, direct)) = link {
-            mat.finding.location.confidence = if *direct {
-                algo_occurrences[*idx].finding.location.confidence
-            } else {
-                Confidence::Proximity
-            };
+        if let Some(idx) = link {
+            mat.finding.location.confidence = algo_occurrences[*idx].finding.location.confidence;
         }
     }
     ResolvedFindings {
@@ -219,104 +200,32 @@ pub fn name_findings(findings: Vec<Finding>) -> Vec<Finding> {
     findings
 }
 
+/// The algorithm occurrence each key was created with: the one its finding names.
 fn link_materials_per_occurrence(
     algo_occurrences: &[AlgoOccurrence],
     material_occurrences: &[MaterialOccurrence],
-) -> Vec<Option<(usize, bool)>> {
-    let mut direct_lookup: HashMap<(String, usize, usize, String), usize> = HashMap::new();
-    let mut file_algos: HashMap<&str, Vec<usize>> = HashMap::new();
-
-    for (idx, algo) in algo_occurrences.iter().enumerate() {
-        direct_lookup.insert(
-            (
-                algo.path.clone(),
+) -> Vec<Option<usize>> {
+    let by_site: HashMap<(&str, usize, usize, &str), usize> = algo_occurrences
+        .iter()
+        .enumerate()
+        .map(|(idx, algo)| {
+            let site = (
+                algo.path.as_str(),
                 algo.line,
                 algo.offset,
-                algo.finding.name.clone(),
-            ),
-            idx,
-        );
-        // An algorithm chosen at runtime never names nearby key material.
-        if !algo.finding.is_unresolved() {
-            file_algos.entry(algo.path.as_str()).or_default().push(idx);
-        }
-    }
-
+                algo.finding.name.as_str(),
+            );
+            (site, idx)
+        })
+        .collect();
     material_occurrences
         .iter()
         .map(|mat| {
-            if let Some(direct_name) = &mat.direct_algorithm
-                && let Some(&algo_idx) = direct_lookup.get(&(
-                    mat.path.clone(),
-                    mat.line,
-                    mat.offset,
-                    direct_name.clone(),
-                ))
-            {
-                return Some((algo_idx, true));
-            }
-            let candidates = file_algos.get(mat.path.as_str())?;
-            candidates
-                .iter()
-                .enumerate()
-                .filter_map(|(order, &algo_idx)| {
-                    let algo = &algo_occurrences[algo_idx];
-                    let prim = algo.primitive.as_deref()?;
-                    if let Some(size) = mat.size
-                        && matches!(
-                            algo.identity.name.split('-').next(),
-                            Some("AES" | "RSA" | "DH" | "DSA")
-                        )
-                        && let Some(known) = algo
-                            .identity
-                            .parameter_set
-                            .as_deref()
-                            .and_then(|p| p.parse::<u32>().ok())
-                        && known != size
-                    {
-                        return None;
-                    }
-                    let is_asymmetric = matches!(prim, "pke" | "kem" | "key-agree")
-                        || (prim == "signature"
-                            && algo
-                                .functions
-                                .iter()
-                                .any(|f| f == "keygen" || f == "generate"));
-                    let is_symmetric = matches!(
-                        prim,
-                        "ae" | "block-cipher"
-                            | "stream-cipher"
-                            | "mac"
-                            | "kdf"
-                            | "key-wrap"
-                            | "combiner"
-                            | "hash"
-                    ) || algo.is_key_wrap;
-
-                    let capability_ok = match mat.mat_type.as_str() {
-                        "private-key" | "public-key" => is_asymmetric,
-                        "secret-key" => is_symmetric,
-                        "key" => is_asymmetric || is_symmetric,
-                        _ => false,
-                    };
-                    if !capability_ok {
-                        return None;
-                    }
-                    let distance = i64::try_from(mat.line.abs_diff(algo.line)).unwrap_or(i64::MAX);
-                    let proximity = 10000 - distance;
-                    let keygen_bonus = if algo
-                        .functions
-                        .iter()
-                        .any(|f| f == "keygen" || f == "generate" || f == "encrypt")
-                    {
-                        1000
-                    } else {
-                        0
-                    };
-                    Some((algo_idx, proximity + keygen_bonus, order))
-                })
-                .max_by_key(|(_, score, order)| (*score, Reverse(*order)))
-                .map(|(algo_idx, _, _)| (algo_idx, false))
+            let link = mat.direct_algorithm.as_ref()?;
+            let (line, offset) = link.site.unwrap_or((mat.line, mat.offset));
+            by_site
+                .get(&(mat.path.as_str(), line, offset, link.name.as_str()))
+                .copied()
         })
         .collect()
 }

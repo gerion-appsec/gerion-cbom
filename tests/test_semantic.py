@@ -136,79 +136,72 @@ def test_pqc_parameter_sets_and_unknowns(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "material_decl,algo_call,expected_algo",
+    ("name", "source", "expected"),
     [
-        ("SecretKey key = null;", 'Cipher.getInstance("AES/GCM/NoPadding");', "AES-GCM"),
+        ("A.java", 'SecretKey key = null; Cipher.getInstance("AES/GCM/NoPadding");', "secret-key"),
+        ("A.java", 'PrivateKey key = null; KeyAgreement.getInstance("X25519");', "private-key"),
+        ("A.java", 'KeyPair pair = null; Cipher.getInstance("RSA");', "key"),
+        ("A.java", "SecretKey key = null; new AESWrapEngine();", "secret-key"),
         (
-            "SecretKey key = null;",
-            'SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");',
-            "PBKDF2-SHA-256",
+            "a.py",
+            (
+                "from cryptography.hazmat.primitives.asymmetric import rsa\n"
+                "from cryptography.hazmat.primitives.serialization import load_pem_private_key\n"
+                "key = load_pem_private_key(data, None)\n"
+                "other = rsa.generate_private_key(65537, 2048)\n"
+            ),
+            "private-key",
         ),
-        ("PrivateKey key = null;", 'KeyAgreement.getInstance("X25519");', "x25519"),
-        ("KeyPair pair = null;", 'Cipher.getInstance("RSA");', "RSA"),
     ],
 )
-def test_proximity_dependency_linking(tmp_path, material_decl, algo_call, expected_algo):
-    (tmp_path / "Sample.java").write_text(
-        f"class Sample {{ void run() throws Exception {{\n  {material_decl}\n  {algo_call}\n}} }}\n"
-    )
+def test_a_key_of_unknown_algorithm_takes_none_from_the_file(
+    tmp_path: Path, name: str, source: str, expected: str
+) -> None:
+    if name.endswith(".java"):
+        source = f"class A {{ void run() throws Exception {{ {source} }} }}"
+    (tmp_path / name).write_text(source)
     bom = json.loads(gerion_cbom.scan_directory(str(tmp_path)))
-    components = {c["bom-ref"]: c for c in bom["components"]}
-    depends = {d["ref"]: d.get("dependsOn", []) for d in bom["dependencies"]}
-
-    materials = [
-        ref
-        for ref, c in components.items()
-        if c.get("cryptoProperties", {}).get("assetType") == "related-crypto-material"
-    ]
-    assert len(materials) == 1
-    [parent_ref] = depends[materials[0]]
-    assert components[parent_ref]["name"] == expected_algo
+    [key] = [c for c in bom["components"] if c["name"] == expected]
+    assert key["evidence"]["identity"][0]["confidence"] == 1.0
+    assert not any(d["ref"] == key["bom-ref"] and d.get("dependsOn") for d in bom["dependencies"])
 
 
-@pytest.mark.parametrize("version", ["1.6", "1.7"])
-def test_proximity_linking_key_wrap_and_tie_breaking(tmp_path, version):
-    (tmp_path / "Wrap.java").write_text(
-        "import org.bouncycastle.crypto.engines.AESWrapEngine;\n"
-        "class Wrap { void run() {\n"
-        "  SecretKey key = null;\n"
-        "  new AESWrapEngine();\n"
-        "} }\n"
-    )
-    bom = json.loads(gerion_cbom.scan_directory(str(tmp_path), spec_version=version))
-    components = {c["bom-ref"]: c for c in bom["components"]}
-    depends = {d["ref"]: d.get("dependsOn", []) for d in bom["dependencies"]}
-
-    materials = [
-        ref
-        for ref, c in components.items()
-        if c.get("cryptoProperties", {}).get("assetType") == "related-crypto-material"
-    ]
-    assert len(materials) == 1
-    [parent_ref] = depends[materials[0]]
-    assert components[parent_ref]["name"] == "AES-KeyWrap"
-
-    # Equal-distance, equal-score tie breaks deterministically to first algorithm in file.
-    tie_dir = tmp_path / "tie"
-    tie_dir.mkdir()
-    (tie_dir / "Tie.java").write_text(
-        "class Tie { void run() throws Exception {\n"
-        '  Cipher.getInstance("AES/GCM/NoPadding");\n'
-        "  SecretKey key = null;\n"
-        '  Cipher.getInstance("DES/CBC/PKCS5Padding");\n'
-        "} }\n"
-    )
-    for _ in range(5):
-        tie_bom = json.loads(gerion_cbom.scan_directory(str(tie_dir), spec_version=version))
-        tie_components = {c["bom-ref"]: c for c in tie_bom["components"]}
-        tie_depends = {d["ref"]: d.get("dependsOn", []) for d in tie_bom["dependencies"]}
-        [mat_ref] = [
-            ref
-            for ref, c in tie_components.items()
-            if c.get("cryptoProperties", {}).get("assetType") == "related-crypto-material"
-        ]
-        [parent_ref] = tie_depends[mat_ref]
-        assert tie_components[parent_ref]["name"] == "AES-GCM"
+@pytest.mark.parametrize(
+    ("name", "source"),
+    [
+        (
+            "A.java",
+            (
+                "class A { void run() throws Exception {\n"
+                'KeyPairGenerator g = KeyPairGenerator.getInstance("RSA"); g.initialize(2048);\n'
+                "KeyPair pair = g.generateKeyPair();\n"
+                "PrivateKey key = pair.getPrivate();\n"
+                'Cipher.getInstance("AES/GCM/NoPadding"); KeyAgreement.getInstance("X25519"); } }'
+            ),
+        ),
+        (
+            "A.kt",
+            (
+                "fun run() {\n"
+                'val g = KeyPairGenerator.getInstance("RSA"); g.initialize(2048)\n'
+                "val pair: KeyPair = g.generateKeyPair()\n"
+                "val key: PrivateKey = pair.private\n"
+                'Cipher.getInstance("AES/GCM/NoPadding"); KeyAgreement.getInstance("X25519") }'
+            ),
+        ),
+    ],
+)
+def test_a_key_taken_from_a_pair_has_the_algorithm_of_the_pair(
+    tmp_path: Path, name: str, source: str
+) -> None:
+    (tmp_path / name).write_text(source)
+    bom = json.loads(gerion_cbom.scan_directory(str(tmp_path)))
+    [key] = [c for c in bom["components"] if c["name"] == "RSA-2048-private-key"]
+    assert [o["line"] for o in key["evidence"]["occurrences"]] == [4]
+    assert key["evidence"]["identity"][0]["confidence"] == 1.0
+    [algorithm] = [c for c in bom["components"] if c["name"] == "RSA-2048"]
+    [parent] = [d["dependsOn"] for d in bom["dependencies"] if d["ref"] == key["bom-ref"]]
+    assert parent == [algorithm["bom-ref"]]
 
 
 def test_java_wildcard_imports(tmp_path):

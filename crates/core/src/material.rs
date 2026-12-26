@@ -574,7 +574,7 @@ fn key_findings_by(
         material.format = (!format.is_empty()).then(|| format.into());
     }
     let mut finding = site.finding(kind.into(), props, symbol, what.to_string());
-    finding.direct_algorithm = direct;
+    finding.direct_algorithm = direct.map(Into::into);
     out.push(finding);
     out
 }
@@ -985,7 +985,7 @@ mod tests {
             .and_then(|p| p.related_crypto_material_properties.as_ref())
             .and_then(|m| m.size);
         assert_eq!(size, Some(2048));
-        assert_eq!(found[1].direct_algorithm.as_deref(), Some("RSA"));
+        assert_eq!(found[1].direct_algorithm, Some("RSA".to_string().into()));
         let ec = ssh_blob(&[b"ecdsa-sha2-nistp384", b"nistp384", &[4; 97]]);
         let found = scan_material_file("k.pub", format!("ecdsa-sha2-nistp384 {ec}").as_bytes());
         let curve = found[0]

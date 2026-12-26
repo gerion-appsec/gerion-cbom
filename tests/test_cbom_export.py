@@ -305,20 +305,6 @@ def test_registry_families_security_levels_and_evidence(
     assert occurrence["additionalContext"] == '"HmacSHA256"'
 
 
-def test_proximity_key_confidence(tmp_path: Path) -> None:
-    (tmp_path / "Test.java").write_text(
-        'class Test { void run() { SecretKey key = null; Cipher.getInstance("AES"); } }'
-    )
-    bom = validate_bom(gerion_cbom.scan_directory(str(tmp_path)))
-    [key] = [
-        c
-        for c in bom["components"]
-        if c["cryptoProperties"]["assetType"] == "related-crypto-material"
-    ]
-    [identity] = key["evidence"]["identity"]
-    assert identity["confidence"] == identity["methods"][0]["confidence"] == 0.4
-
-
 def test_only_cryptographic_random_sources_are_reported(tmp_path: Path) -> None:
     (tmp_path / "Randoms.java").write_text(
         "class Randoms { void run() { new Random(); new SecureRandom(); ThreadLocalRandom.current(); } }"

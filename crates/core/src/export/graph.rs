@@ -43,7 +43,6 @@ struct MergedAlgo {
 struct MergedMaterial {
     name: String,
     algo_name: Option<String>,
-    has_direct_link: bool,
     entries: Vec<(Occurrence, String)>,
 }
 
@@ -328,13 +327,13 @@ pub(super) fn build_assets_and_graph(
     let mut material_sites: Vec<(Site, String, MaterialIdentity)> = Vec::new();
     let mut merged_materials: BTreeMap<MaterialIdentity, MergedMaterial> = BTreeMap::new();
     for (mat_occ, link) in material_occurrences.into_iter().zip(material_links) {
-        let (algo_ref, algo_name, is_direct) = match link {
-            Some((algo_idx, is_direct)) => {
+        let (algo_ref, algo_name) = match link {
+            Some(algo_idx) => {
                 let identity = &algo_occurrences[algo_idx].identity;
                 let (aref, aname) = &algo_id_to_ref[identity];
-                (Some(aref.clone()), Some(aname.clone()), is_direct)
+                (Some(aref.clone()), Some(aname.clone()))
             }
-            None => (None, None, false),
+            None => (None, None),
         };
         let kind = material_kind(mat_occ.finding.properties.as_ref())
             .map(|k| (k.to_string(), mat_occ.finding.name.clone()));
@@ -366,10 +365,8 @@ pub(super) fn build_assets_and_graph(
             .or_insert_with(|| MergedMaterial {
                 name: mat_occ.finding.name,
                 algo_name,
-                has_direct_link: false,
                 entries: Vec::new(),
             });
-        entry.has_direct_link |= is_direct;
         entry.entries.push((occ, mat_occ.finding.description));
     }
 
@@ -442,7 +439,6 @@ pub(super) fn build_assets_and_graph(
         }
         let occurrences = merged.entries.into_iter().map(|(o, _)| o).collect();
         let related_cryptographic_assets = if version == CycloneDxVersion::V1_7
-            && merged.has_direct_link
             && let Some(aref) = &identity.algo_ref
         {
             vec![AssetReference {

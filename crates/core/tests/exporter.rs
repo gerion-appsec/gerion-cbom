@@ -37,7 +37,7 @@ fn synthetic_findings() -> Vec<Finding> {
             purl: None,
         },
         Finding {
-            direct_algorithm: Some("AES-256".into()),
+            direct_algorithm: Some("AES-256".to_string().into()),
             provider_purl: None,
             kind: FindingKind::Asset,
             name: "secret-key".into(),

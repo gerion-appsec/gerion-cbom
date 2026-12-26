@@ -4,6 +4,10 @@ Changes that a user can notice. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** a key whose code does not say its algorithm, such as one loaded with `load_pem_private_key`, is named by its type alone (`private-key`) and links to no algorithm. It took the name of the nearest compatible algorithm in the file, with confidence 0.4, which could be another key's. Comparing a new CBOM with an older one shows these keys as replaced.
+
 ### Added
 
 - Kotlin: Auth0 `Algorithm.RSA256(…)` and the other factories, as in Java.
@@ -18,6 +22,7 @@ Changes that a user can notice. The format follows [Keep a Changelog](https://ke
 
 ### Fixed
 
+- Java and Kotlin: a key taken from a known pair (`PrivateKey key = pair.getPrivate()`) links to the algorithm of that pair, with its confidence.
 - Java and Kotlin: constructing a project class that shares its name with one of the JCA, Bouncy Castle or Spring Security, such as an own `SecureRandom`, `AESEngine` or `BCryptPasswordEncoder`, reports nothing. The constructor was matched by its bare name, whatever the file imported or declared.
 - Java and Kotlin: `new java.security.SecureRandom()` and, in Kotlin, `SecureRandom` imported under an alias are reported.
 - Kotlin: a value cast to a class (`(x as SSLSocket).enabledProtocols = arrayOf("TLSv1.2")`) is read as that class, as in Java.
