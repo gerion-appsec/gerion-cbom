@@ -532,6 +532,27 @@ impl<S: JvmSyntax> JvmAnalysis<'_, S> {
         }
     }
 
+    /// Whether the constant `n` is only asked for its members: `n.contains(x)`, or the reference
+    /// `n::contains`.
+    fn is_membership_test(&self, n: Node) -> bool {
+        let Some(parent) = n.parent() else {
+            return false;
+        };
+        // In Kotlin both forms are a navigation from `n` to the name.
+        S::method_reference_name(parent)
+            .or_else(|| {
+                S::method_call(parent, self.core.code)
+                    .filter(|call| call.receiver == Some(n))
+                    .and_then(|call| call.name)
+            })
+            .or_else(|| {
+                S::field_access(parent)
+                    .filter(|access| access.object == Some(n))
+                    .and_then(|access| access.field)
+            })
+            .is_some_and(|name| self.text(name).starts_with("contains"))
+    }
+
     /// Handle JOSE field-access constants across JJWT, jose4j, and Nimbus JOSE+JWT.
     pub(in crate::lang) fn handle_jose_field_access(
         &mut self,
@@ -778,26 +799,13 @@ impl<S: JvmSyntax> JvmAnalysis<'_, S> {
             return Some(Value::Curve(curve.unwrap_or(algorithm).into()));
         }
 
-        // Nimbus algorithm families: JWSAlgorithm.Family.RSA. `Family.RSA.contains(alg)` only
-        // compares.
+        // Nimbus algorithm families: JWSAlgorithm.Family.RSA.
         if let Some(owner) = path.strip_suffix(".Family")
             && self.is_class_of(owner, "com.nimbusds.jose")
             && let Some((algorithm, primitive)) =
                 nimbus_family(owner.rsplit('.').next().unwrap_or(owner), name)
         {
-            let compared = n
-                .parent()
-                .and_then(|p| {
-                    S::method_call(p, self.core.code)
-                        .or_else(|| p.parent().and_then(|p| S::method_call(p, self.core.code)))
-                })
-                .is_some_and(|call| {
-                    call.receiver == Some(n)
-                        && call
-                            .name
-                            .is_some_and(|m| self.text(m).starts_with("contains"))
-                });
-            if compared || self.is_inside_java_assertion(n) {
+            if self.is_membership_test(n) || self.is_inside_java_assertion(n) {
                 return Some(Value::Unknown);
             }
             self.algorithm(

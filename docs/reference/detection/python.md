@@ -10,7 +10,7 @@ Files: `.py`. Imports and aliases are resolved, so a local module or variable na
 | `hmac` | `new`, `digest`, with the digest when known |
 | `secrets`, `os.urandom` | Cryptographic random generators |
 | `ssl` | Contexts, protocol and minimum versions, `set_ciphers`, `load_cert_chain`, `load_verify_locations` |
-| pyca/cryptography | Hashes, ciphers and modes, AEADs, MACs, KDFs, key wrapping, RSA, DSA, EC, DH, Ed25519, X25519, ML-KEM, Fernet, PKCS#12, X.509 certificates and requests |
+| pyca/cryptography | Hashes, ciphers and modes, AEADs, MACs, KDFs, key wrapping, RSA, DSA, EC, DH, Ed25519, X25519, ML-KEM, Fernet, PKCS#12, X.509 certificates (not requests) and their random serial numbers |
 | PyCryptodome, PyCryptodomex | Ciphers with mode and key size, hashes, public keys, KDFs |
 | PyJWT, python-jose | Algorithms of `encode` and `decode`. [`none` and unverified decoding](../cbom-format.md#scan-coverage) are recorded as properties |
 | PyNaCl | Boxes, secret boxes, signing keys, hashes, password hashing |

@@ -371,6 +371,9 @@ class Tokens {
         accept(JWEAlgorithm.Family.ECDH_ES)
         return JWSAlgorithm.Family.SIGNATURE.contains(alg) || JWSAlgorithm.Family.RSA.contains(alg)
     }
+    fun reference() = listOf<JWSAlgorithm>().filter(JWSAlgorithm.Family.EC::contains)
+    fun nothing() {
+    }
     fun keys(n: BigInteger, e: BigInteger) {
         val dh = DHParameterSpec(n, e)
         val rsa = RSAPublicKeySpec(n, e)
@@ -407,6 +410,9 @@ class Tokens {
         accept(JWSAlgorithm.Family.ED);
         accept(JWEAlgorithm.Family.ECDH_ES);
         return JWSAlgorithm.Family.SIGNATURE.contains(alg) || JWSAlgorithm.Family.RSA.contains(alg);
+    }
+    Object reference(java.util.stream.Stream<JWSAlgorithm> s) { return s.filter(JWSAlgorithm.Family.EC::contains); }
+    void nothing() {
     }
     void keys(BigInteger n, BigInteger e) throws Exception {
         var dh = new DHParameterSpec(n, e);
@@ -542,9 +548,9 @@ def test_auth0_algorithms_nimbus_families_and_key_specs(tmp_path: Path) -> None:
     assert found["EdDSA"] == [23]
     assert found["ECDH"] == [24]
     # A key or parameter specification names the algorithm it belongs to; a type test does not.
-    assert found["DH"] == [28]
-    assert found["EC"] == [31]
-    assert found["RSA"] == [20, 29, 30, 30]
+    assert found["DH"] == [31]
+    assert found["EC"] == [34]
+    assert found["RSA"] == [20, 32, 33, 33]
 
 
 NEGATIVES = {

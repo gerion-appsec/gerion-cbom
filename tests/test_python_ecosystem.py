@@ -418,7 +418,7 @@ def test_pyca_certificates_and_serial_numbers(
         "from myapp import x509\nx509.CertificateBuilder()\nx509.random_serial_number()\n"
     )
     bom = scan_and_validate(tmp_path, version, schema)
-    assert _lines(bom) == {"X.509": [3, 4, 5], "x509.random_serial_number": [6]}
+    assert _lines(bom) == {"X.509": [3, 4], "os.urandom": [6]}
     certificate = next(c for c in bom["components"] if c["name"] == "X.509")
     assert certificate["cryptoProperties"]["assetType"] == "certificate"
 

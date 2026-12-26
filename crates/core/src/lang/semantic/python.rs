@@ -1898,20 +1898,17 @@ impl PythonAnalysis<'_> {
         );
     }
 
-    /// pyca `x509.<name>(...)`: loading or building a certificate or a certificate request, and
-    /// drawing a serial number.
+    /// pyca `x509.<name>(...)`: loading or building a certificate, and drawing a serial number
+    /// from `os.urandom`. A certificate request is not a certificate.
     fn pyca_x509(&mut self, f: Node, symbol: &str, name: &str, provider: Option<String>) {
         match name {
             "load_pem_x509_certificate"
             | "load_pem_x509_certificates"
             | "load_der_x509_certificate"
-            | "load_pem_x509_csr"
-            | "load_der_x509_csr"
-            | "CertificateBuilder"
-            | "CertificateSigningRequestBuilder" => {
+            | "CertificateBuilder" => {
                 self.emit_certificate(f, "X.509", symbol, provider);
             }
-            "random_serial_number" => self.emit_strong_random(f, symbol, symbol, provider),
+            "random_serial_number" => self.emit_strong_random(f, symbol, "os.urandom", provider),
             _ => {}
         }
     }
