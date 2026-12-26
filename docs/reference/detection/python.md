@@ -10,10 +10,12 @@ Files: `.py`. Imports and aliases are resolved, so a local module or variable na
 | `hmac` | `new`, `digest`, with the digest when known |
 | `secrets`, `os.urandom` | Cryptographic random generators |
 | `ssl` | Contexts, protocol and minimum versions, `set_ciphers`, `load_cert_chain`, `load_verify_locations` |
-| pyca/cryptography | Hashes, ciphers and modes, AEADs, MACs, KDFs, key wrapping, RSA, DSA, EC, DH, Ed25519, X25519, ML-KEM, Fernet, PKCS#12 |
+| pyca/cryptography | Hashes, ciphers and modes, AEADs, MACs, KDFs, key wrapping, RSA, DSA, EC, DH, Ed25519, X25519, ML-KEM, Fernet, PKCS#12, X.509 certificates (not requests) and their random serial numbers |
 | PyCryptodome, PyCryptodomex | Ciphers with mode and key size, hashes, public keys, KDFs |
 | PyJWT, python-jose | Algorithms of `encode` and `decode`. [`none` and unverified decoding](../cbom-format.md#scan-coverage) are recorded as properties |
 | PyNaCl | Boxes, secret boxes, signing keys, hashes, password hashing |
+| ecdsa | Signing and verifying keys with their curve, signatures, ECDH |
+| gRPC | TLS credentials of channels and servers |
 | argon2-cffi, bcrypt, passlib | Schemes with their parameters |
 | PyOTP | HOTP and TOTP with their hash |
 | liboqs-python | KEMs and signatures |
@@ -25,6 +27,8 @@ Other libraries are [recognised from imports](../../../README.md#supported-langu
 hashlib.new(name)  # unresolved-hash
 hashlib.new("sha256" if strong else "md5")  # SHA-256 and MD5, confidence 0.4
 ```
+
+SSH, JWA and TLS identifiers (`"ssh-ed25519"`, `b"ssh-ed25519"`, `"RS256"`) and Noise protocol names (`"Noise_XX_25519_ChaChaPoly_SHA256"`: `x25519`, `ChaCha20-Poly1305` and `SHA-256`) are reported where code assigns, passes, returns, compares or tabulates them, and as the default of a parameter with confidence 0.6.
 
 ## How values are followed
 

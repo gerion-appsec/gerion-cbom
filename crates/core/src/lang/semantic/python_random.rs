@@ -75,6 +75,7 @@ const CRYPTO_MODULES: &[&str] = &[
     "pyotp",
     "nacl",
     "oqs",
+    "ecdsa",
 ];
 
 /// Constructors whose first argument is a key.

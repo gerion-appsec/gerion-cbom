@@ -1414,6 +1414,9 @@ impl<S: JvmSyntax> JvmAnalysis<'_, S> {
             }
             return None;
         }
+        if !self.may_construct(target, class_path, "org.springframework.security") {
+            return None;
+        }
 
         match class {
             "BCryptPasswordEncoder" => {
@@ -1604,7 +1607,10 @@ impl<S: JvmSyntax> JvmAnalysis<'_, S> {
         args: &[Node],
         parameter: Option<String>,
     ) -> Value {
-        let class_path = if !raw_class_path.contains('.') && self.has_wildcard("org.bouncycastle") {
+        let class_path = if !raw_class_path.contains('.')
+            && self.has_wildcard("org.bouncycastle")
+            && !self.declares_type(target, raw_class_path)
+        {
             format!("org.bouncycastle.{raw_class_path}")
         } else {
             raw_class_path.to_string()

@@ -11,7 +11,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::finding::{Confidence, Finding};
+use crate::finding::Finding;
 use crate::options::CycloneDxVersion;
 
 use super::resolve::{AlgoOccurrence, MaterialOccurrence};
@@ -60,12 +60,12 @@ pub(super) fn name_curves(algorithms: &mut [AlgoOccurrence]) {
 pub(super) fn specialize_linked_algorithms(
     algorithms: &mut Vec<AlgoOccurrence>,
     materials: &[MaterialOccurrence],
-    links: &mut [Option<(usize, bool)>],
+    links: &mut [Option<usize>],
 ) {
-    // One source expression may be the nearest candidate for keys of several sizes.
+    // One source expression may create keys of several sizes.
     let mut variants = BTreeMap::<usize, BTreeMap<Option<u32>, Vec<usize>>>::new();
     for (index, (material, link)) in materials.iter().zip(links.iter()).enumerate() {
-        if let Some((algorithm, _)) = link {
+        if let Some(algorithm) = link {
             variants
                 .entry(*algorithm)
                 .or_default()
@@ -88,13 +88,6 @@ pub(super) fn specialize_linked_algorithms(
                     .as_ref()
                     .and_then(|p| p.algorithm_properties.as_ref())
                     .and_then(|p| p.parameter_set_identifier.clone());
-                if variant.identity != template.identity
-                    && material_indices
-                        .iter()
-                        .all(|index| links[*index].is_some_and(|(_, direct)| !direct))
-                {
-                    variant.finding.location.confidence = Confidence::Proximity;
-                }
             }
             let target = if let Some(target) = targets.get(&variant.identity) {
                 *target
@@ -113,7 +106,7 @@ pub(super) fn specialize_linked_algorithms(
                 target
             };
             for index in material_indices {
-                if let Some((ref mut algorithm, _)) = links[index] {
+                if let Some(ref mut algorithm) = links[index] {
                     *algorithm = target;
                 }
             }

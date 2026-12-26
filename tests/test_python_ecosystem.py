@@ -389,3 +389,162 @@ def test_weak_randomness_security_context_only(
         algos["random.SystemRandom"]["cryptoProperties"]["algorithmProperties"]["primitive"]
         == "drbg"
     )
+
+
+def _lines(bom: dict) -> dict[str, list[int]]:
+    """Cryptographic asset name -> sorted occurrence lines."""
+    return {
+        c["name"]: sorted(o["line"] for o in c["evidence"]["occurrences"])
+        for c in bom["components"]
+        if c["type"] == "cryptographic-asset"
+    }
+
+
+@pytest.mark.parametrize("version,schema", VERSIONS)
+def test_pyca_certificates_and_serial_numbers(
+    tmp_path: Path, version: str, schema: SchemaVersion
+) -> None:
+    (tmp_path / "certs.py").write_text(
+        "from cryptography import x509\n"
+        "from cryptography.x509 import CertificateSigningRequestBuilder\n"
+        "cert = x509.load_pem_x509_certificate(data)\n"
+        "builder = x509.CertificateBuilder()\n"
+        "csr = CertificateSigningRequestBuilder()\n"
+        "serial = x509.random_serial_number()\n"
+        "name = x509.Name([])\n"
+        "def check(c: x509.Certificate): return isinstance(c, x509.Certificate)\n"
+    )
+    (tmp_path / "own.py").write_text(
+        "from myapp import x509\nx509.CertificateBuilder()\nx509.random_serial_number()\n"
+    )
+    bom = scan_and_validate(tmp_path, version, schema)
+    assert _lines(bom) == {"X.509": [3, 4], "os.urandom": [6]}
+    certificate = next(c for c in bom["components"] if c["name"] == "X.509")
+    assert certificate["cryptoProperties"]["assetType"] == "certificate"
+
+
+@pytest.mark.parametrize("version,schema", VERSIONS)
+def test_pyca_key_classes_in_a_table(tmp_path: Path, version: str, schema: SchemaVersion) -> None:
+    (tmp_path / "keys.py").write_text(
+        "from typing import Union\n"
+        "from cryptography.hazmat.primitives.asymmetric import x448\n"
+        "from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey\n"
+        "from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PublicKey\n"
+        "KEYS = {\n"
+        '    "a": Ed25519PrivateKey,\n'
+        '    "b": X25519PublicKey,\n'
+        '    "c": x448.X448PrivateKey,\n'
+        "}\n"
+        "AnyKey = Union[Ed25519PrivateKey, X25519PublicKey]\n"
+        "def load(key: Ed25519PrivateKey) -> X25519PublicKey:\n"
+        "    assert isinstance(key, (Ed25519PrivateKey, X25519PublicKey))\n"
+    )
+    assert _lines(scan_and_validate(tmp_path, version, schema)) == {
+        "Ed25519": [6],
+        "x25519": [7],
+        "x448": [8],
+    }
+
+
+@pytest.mark.parametrize("version,schema", VERSIONS)
+def test_standard_identifiers_as_bytes_and_defaults(
+    tmp_path: Path, version: str, schema: SchemaVersion
+) -> None:
+    (tmp_path / "ids.py").write_text(
+        'PREFIX = b"ssh-ed25519"\n'
+        'def sign(data, alg="RS256"):\n'
+        "    pass\n"
+        'def verify(data, alg: str = "ES384"):\n'
+        "    pass\n"
+        'def open_file(path, mode="fast", secret=b"do-not-copy-this"):\n'
+        "    pass\n"
+    )
+    bom = scan_and_validate(tmp_path, version, schema)
+    assert _lines(bom) == {
+        "Ed25519": [1],
+        "RSA-PKCS1-1.5-SHA-256": [2],
+        "ECDSA-P-384-SHA-384": [4],
+    }
+    assert "do-not-copy-this" not in json.dumps(bom)
+    confidence = {
+        c["name"]: c["evidence"]["identity"][0]["confidence"]
+        for c in bom["components"]
+        if c["type"] == "cryptographic-asset"
+    }
+    assert confidence["RSA-PKCS1-1.5-SHA-256"] == confidence["ECDSA-P-384-SHA-384"] == 0.6
+
+
+@pytest.mark.parametrize("version,schema", VERSIONS)
+def test_python_ecdsa(tmp_path: Path, version: str, schema: SchemaVersion) -> None:
+    (tmp_path / "keys.py").write_text(
+        "import ecdsa\n"
+        "from ecdsa import ECDH, SECP256k1, SigningKey, VerifyingKey\n"
+        "from ecdsa.curves import Ed25519\n"
+        "key = SigningKey.generate(curve=ecdsa.NIST256p)\n"
+        "key.sign(b'data')\n"
+        "public = VerifyingKey.from_string(raw, curve=SECP256k1)\n"
+        "loaded = SigningKey.from_pem(pem)\n"
+        "default = SigningKey.generate()\n"
+        "edwards = SigningKey.generate(Ed25519)\n"
+        "exchange = ECDH(curve=ecdsa.NIST384p)\n"
+        "unknown = SigningKey.generate(curve=chosen)\n"
+        "options = SigningKey.generate(**options)\n"
+        "parts = SigningKey.from_string(*parts)\n"
+    )
+    (tmp_path / "own.py").write_text("from myapp.ecdsa import SigningKey\nSigningKey.generate()\n")
+    bom = scan_and_validate(tmp_path, version, schema)
+    algorithms = {name: _lines(bom)[name] for name in algorithms_by_name(bom)}
+    assert algorithms == {
+        "ECDSA-P-256": [4, 5],
+        "ECDSA-secp256k1": [6],
+        "ECDSA": [7, 11, 12, 13],
+        "ECDSA-P-192": [8],
+        "Ed25519": [9],
+        "ECDH-P-384": [10],
+    }
+    assert any(c.get("purl") == "pkg:pypi/ecdsa" for c in bom["components"])
+
+
+@pytest.mark.parametrize("version,schema", VERSIONS)
+def test_grpc_tls_credentials(tmp_path: Path, version: str, schema: SchemaVersion) -> None:
+    (tmp_path / "channels.py").write_text(
+        "import grpc\n"
+        "client = grpc.ssl_channel_credentials(ca)\n"
+        "server = grpc.ssl_server_credentials(pairs)\n"
+        "plain = grpc.insecure_channel('localhost:50051')\n"
+    )
+    (tmp_path / "plain.py").write_text("import grpc\ngrpc.insecure_channel('localhost:50051')\n")
+    assert _lines(scan_and_validate(tmp_path, version, schema)) == {"TLS": [2, 3]}
+
+
+@pytest.mark.parametrize("version,schema", VERSIONS)
+def test_noise_protocol_names(tmp_path: Path, version: str, schema: SchemaVersion) -> None:
+    (tmp_path / "noise.py").write_text(
+        'connection = NoiseConnection.from_name(b"Noise_XX_25519_ChaChaPoly_SHA256")\n'
+        'PROTOCOL = "Noise_IK_448_AESGCM_SHA512"\n'
+        'LABEL = "Noise_level_of_the_room"\n'
+    )
+    assert _lines(scan_and_validate(tmp_path, version, schema)) == {
+        "x25519": [1],
+        "ChaCha20-Poly1305": [1],
+        "SHA-256": [1],
+        "x448": [2],
+        "AES-256-GCM": [2],
+        "SHA-512": [2],
+    }
+
+
+@pytest.mark.parametrize("literal", ['b"ssh-ed25519"', "B'ssh-ed25519'", 'b"""ssh-ed25519"""'])
+def test_identifiers_in_bytes_literals(tmp_path: Path, literal: str) -> None:
+    (tmp_path / "names.py").write_text(f"NAMES = [{literal}]\n")
+    assert _lines(scan_and_validate(tmp_path, *VERSIONS[-1])) == {"Ed25519": [1]}
+
+
+def test_typed_dict_fields_are_not_uses(tmp_path: Path) -> None:
+    (tmp_path / "types.py").write_text(
+        "from typing import TypedDict\n"
+        "from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey\n"
+        'Fields = TypedDict("Fields", {"key": Ed25519PrivateKey})\n'
+        'CLASSES = dict({"ed25519": Ed25519PrivateKey})\n'
+    )
+    assert _lines(scan_and_validate(tmp_path, *VERSIONS[-1])) == {"Ed25519": [4]}

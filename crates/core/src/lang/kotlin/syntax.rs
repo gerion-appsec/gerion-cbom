@@ -163,10 +163,14 @@ impl Grammar for KotlinGrammar {
         Some([left, op, right])
     }
 
-    /// `<value> as <type>` (`as?` included).
+    /// `<value> as <type>` (`as?` included). A simple type is its name, which has a value.
     fn cast_parts(n: Node<'_>) -> [Option<Node<'_>>; 2] {
         let parts = named(n);
-        [parts.first().copied(), parts.last().copied()]
+        let ty = parts.last().map(|ty| match named(*ty).as_slice() {
+            [name] if ty.kind() == "user_type" => *name,
+            _ => *ty,
+        });
+        [parts.first().copied(), ty]
     }
 
     /// The value of a `value_argument`: its last named child, after `name =` or `*`.
@@ -979,6 +983,15 @@ impl JvmSyntax for KotlinGrammar {
         } else {
             None
         }
+    }
+
+    fn is_membership_operand(n: Node<'_>) -> bool {
+        n.parent().is_some_and(|parent| match parent.kind() {
+            "range_test" => true,
+            // `x is T` has a type on its right, never an expression.
+            "check_expression" => named(parent).last() == Some(&n),
+            _ => false,
+        })
     }
 
     /// The member of a `callable_reference` (`make` in `Foo::make` and `::make`); `None` for

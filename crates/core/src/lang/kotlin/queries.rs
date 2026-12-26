@@ -29,7 +29,11 @@ fn build_kotlin_query(cfg: &JavaScannerConfig) -> String {
     let mut parts = Vec::new();
 
     // Constructors: ClassName(...), the unqualified callee of a call with arguments.
-    let ctor_classes = classes(&cfg.constructors);
+    let ctor_classes: Vec<String> = cfg
+        .constructors
+        .iter()
+        .flat_map(|g| g.classes.iter().cloned())
+        .collect();
     if !ctor_classes.is_empty() {
         let p = alt(&ctor_classes);
         parts.push(format!(
@@ -38,18 +42,6 @@ fn build_kotlin_query(cfg: &JavaScannerConfig) -> String {
   (call_suffix (value_arguments))
   (#match? @class_name "^({p})$")
 ) @crypto_instantiation"#
-        ));
-    }
-
-    // Randomness constructors: SecureRandom().
-    let rand_classes = classes(&cfg.randomness_constructors);
-    if !rand_classes.is_empty() {
-        let p = alt(&rand_classes);
-        parts.push(format!(
-            r#"(call_expression
-  . (simple_identifier) @class_name
-  (#match? @class_name "^({p})$")
-) @randomness"#
         ));
     }
 

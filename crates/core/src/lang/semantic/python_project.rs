@@ -833,7 +833,7 @@ fn apply_pending_site(
                 {
                     mat.size = Some(bits);
                     if let Some(ref name) = updated_algo_name {
-                        f.direct_algorithm = Some(name.clone());
+                        f.direct_algorithm = Some(name.clone().into());
                     }
                     f.location.confidence = f.location.confidence.min(resolved.confidence);
                     f.location.snippet = Some(resolved.context.clone());
@@ -899,7 +899,7 @@ fn apply_pending_site(
                         f.location.confidence = resolved.confidence;
                         f.location.snippet = Some(resolved.context.clone());
                     } else if asset_type == "related-crypto-material" {
-                        f.direct_algorithm = Some(alg.into());
+                        f.direct_algorithm = Some(alg.to_string().into());
                         f.location.confidence = resolved.confidence;
                         f.location.snippet = Some(resolved.context.clone());
                     }
