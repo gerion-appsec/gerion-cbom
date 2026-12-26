@@ -23,7 +23,6 @@ use crate::lang::semantic::{
     AlgorithmSpec, CoreAccess, Emission, InstanceKind, KeySpec, Role, TextPart, UnresolvedSpec,
     Value, is_entry_path, provider_purl_for_path,
 };
-use crate::model::CryptoProperties;
 use tree_sitter::Node;
 
 /// A JCA factory call `class.method(literal)` for `JvmAnalysis::emit_jca_factory`.
@@ -160,31 +159,6 @@ impl<S: JvmSyntax> JvmAnalysis<'_, S> {
         if foreign {
             self.replace(target);
         }
-    }
-
-    fn emit_certificate(
-        &mut self,
-        n: Node,
-        name: &str,
-        symbol: &str,
-        provider: Option<String>,
-    ) -> &mut Finding {
-        let normalized = if name.eq_ignore_ascii_case("X509") || name.eq_ignore_ascii_case("X.509")
-        {
-            "X.509".to_string()
-        } else {
-            name.to_string()
-        };
-        self.emit(
-            n,
-            Emission {
-                symbol,
-                name: normalized,
-                props: CryptoProperties::from_material("certificate"),
-                parent: None,
-                provider,
-            },
-        )
     }
 
     pub(in crate::lang) fn java_field_access(&mut self, n: Node, path: &str, name: &str) -> Value {

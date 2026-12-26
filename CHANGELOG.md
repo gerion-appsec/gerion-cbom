@@ -9,6 +9,9 @@ Changes that a user can notice. The format follows [Keep a Changelog](https://ke
 - Kotlin: Auth0 `Algorithm.RSA256(…)` and the other factories, as in Java.
 - Java and Kotlin: Nimbus algorithm families (`JWSAlgorithm.Family.EC`), as the algorithm without a hash or a curve.
 - Java and Kotlin: `DHParameterSpec` and the RSA, EC, DSA and DH key specifications, as their algorithm.
+- Python: pyca certificates and certificate requests that are loaded or built (`x509.load_pem_x509_certificate`, `x509.CertificateBuilder`), as an `X.509` certificate, and `x509.random_serial_number`.
+- Python: pyca Ed25519, Ed448, X25519 and X448 key classes in a table that maps names to them.
+- Python: SSH, JWA and TLS identifiers written as bytes (`b"ssh-ed25519"`) or as the default of a parameter, the latter with confidence 0.6.
 
 ### Fixed
 

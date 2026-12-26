@@ -322,6 +322,31 @@ impl<'a> SemanticCore<'a> {
             }
         }
     }
+    /// Emit the certificate asset of the type `name` (`X.509`) that `symbol` loads or creates.
+    pub(in crate::lang) fn emit_certificate(
+        &mut self,
+        n: Node,
+        name: &str,
+        symbol: &str,
+        provider: Option<String>,
+    ) -> &mut Finding {
+        let normalized = if name.eq_ignore_ascii_case("X509") || name.eq_ignore_ascii_case("X.509")
+        {
+            "X.509".to_string()
+        } else {
+            name.to_string()
+        };
+        self.emit(
+            n,
+            Emission {
+                symbol,
+                name: normalized,
+                props: CryptoProperties::from_material("certificate"),
+                parent: None,
+                provider,
+            },
+        )
+    }
     pub(in crate::lang) fn emit_protocol(
         &mut self,
         n: Node,
@@ -778,6 +803,18 @@ pub(in crate::lang) trait CoreAccess<'a> {
     }
     fn emit_protocol(&mut self, n: Node, version: &str, symbol: &str, provider: Option<String>) {
         self.core_mut().emit_protocol(n, version, symbol, provider);
+    }
+    fn emit_certificate<'s>(
+        &'s mut self,
+        n: Node,
+        name: &str,
+        symbol: &str,
+        provider: Option<String>,
+    ) -> &'s mut Finding
+    where
+        'a: 's,
+    {
+        self.core_mut().emit_certificate(n, name, symbol, provider)
     }
     fn emit_metadata_property(
         &mut self,

@@ -389,3 +389,86 @@ def test_weak_randomness_security_context_only(
         algos["random.SystemRandom"]["cryptoProperties"]["algorithmProperties"]["primitive"]
         == "drbg"
     )
+
+
+def _lines(bom: dict) -> dict[str, list[int]]:
+    """Cryptographic asset name -> sorted occurrence lines."""
+    return {
+        c["name"]: sorted(o["line"] for o in c["evidence"]["occurrences"])
+        for c in bom["components"]
+        if c["type"] == "cryptographic-asset"
+    }
+
+
+@pytest.mark.parametrize("version,schema", VERSIONS)
+def test_pyca_certificates_and_serial_numbers(
+    tmp_path: Path, version: str, schema: SchemaVersion
+) -> None:
+    (tmp_path / "certs.py").write_text(
+        "from cryptography import x509\n"
+        "from cryptography.x509 import CertificateSigningRequestBuilder\n"
+        "cert = x509.load_pem_x509_certificate(data)\n"
+        "builder = x509.CertificateBuilder()\n"
+        "csr = CertificateSigningRequestBuilder()\n"
+        "serial = x509.random_serial_number()\n"
+        "name = x509.Name([])\n"
+        "def check(c: x509.Certificate): return isinstance(c, x509.Certificate)\n"
+    )
+    (tmp_path / "own.py").write_text(
+        "from myapp import x509\nx509.CertificateBuilder()\nx509.random_serial_number()\n"
+    )
+    bom = scan_and_validate(tmp_path, version, schema)
+    assert _lines(bom) == {"X.509": [3, 4, 5], "x509.random_serial_number": [6]}
+    certificate = next(c for c in bom["components"] if c["name"] == "X.509")
+    assert certificate["cryptoProperties"]["assetType"] == "certificate"
+
+
+@pytest.mark.parametrize("version,schema", VERSIONS)
+def test_pyca_key_classes_in_a_table(tmp_path: Path, version: str, schema: SchemaVersion) -> None:
+    (tmp_path / "keys.py").write_text(
+        "from typing import Union\n"
+        "from cryptography.hazmat.primitives.asymmetric import x448\n"
+        "from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey\n"
+        "from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PublicKey\n"
+        "KEYS = {\n"
+        '    "a": Ed25519PrivateKey,\n'
+        '    "b": X25519PublicKey,\n'
+        '    "c": x448.X448PrivateKey,\n'
+        "}\n"
+        "AnyKey = Union[Ed25519PrivateKey, X25519PublicKey]\n"
+        "def load(key: Ed25519PrivateKey) -> X25519PublicKey:\n"
+        "    assert isinstance(key, (Ed25519PrivateKey, X25519PublicKey))\n"
+    )
+    assert _lines(scan_and_validate(tmp_path, version, schema)) == {
+        "Ed25519": [6],
+        "x25519": [7],
+        "x448": [8],
+    }
+
+
+@pytest.mark.parametrize("version,schema", VERSIONS)
+def test_standard_identifiers_as_bytes_and_defaults(
+    tmp_path: Path, version: str, schema: SchemaVersion
+) -> None:
+    (tmp_path / "ids.py").write_text(
+        'PREFIX = b"ssh-ed25519"\n'
+        'def sign(data, alg="RS256"):\n'
+        "    pass\n"
+        'def verify(data, alg: str = "ES384"):\n'
+        "    pass\n"
+        'def open_file(path, mode="fast", secret=b"do-not-copy-this"):\n'
+        "    pass\n"
+    )
+    bom = scan_and_validate(tmp_path, version, schema)
+    assert _lines(bom) == {
+        "Ed25519": [1],
+        "RSA-PKCS1-1.5-SHA-256": [2],
+        "ECDSA-P-384-SHA-384": [4],
+    }
+    assert "do-not-copy-this" not in json.dumps(bom)
+    confidence = {
+        c["name"]: c["evidence"]["identity"][0]["confidence"]
+        for c in bom["components"]
+        if c["type"] == "cryptographic-asset"
+    }
+    assert confidence["RSA-PKCS1-1.5-SHA-256"] == confidence["ECDSA-P-384-SHA-384"] == 0.6

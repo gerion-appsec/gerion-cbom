@@ -10,7 +10,7 @@ There is **one component per distinct asset**. Every place where the asset appea
 | --- | --- | --- |
 | `algorithm` | Algorithm, or an [unresolved](#unresolved-assets) one | `crypto/algorithm/<name>[@<oid>]` |
 | `related-crypto-material` | Key, keystore or TLS credential | `crypto/<type>/<name>` |
-| `certificate` | Certificate read from a file | `crypto/certificate/<name>` |
+| `certificate` | Certificate read from a file, or loaded or built in code | `crypto/certificate/<name>` |
 | `protocol` | TLS, SSL or DTLS | `crypto/protocol/<name>` |
 | none (`type` is `library`) | Crypto library | the unversioned PURL |
 

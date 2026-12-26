@@ -1836,6 +1836,24 @@ impl PythonAnalysis<'_> {
         );
     }
 
+    /// pyca `x509.<name>(...)`: loading or building a certificate or a certificate request, and
+    /// drawing a serial number.
+    fn pyca_x509(&mut self, f: Node, symbol: &str, name: &str, provider: Option<String>) {
+        match name {
+            "load_pem_x509_certificate"
+            | "load_pem_x509_certificates"
+            | "load_der_x509_certificate"
+            | "load_pem_x509_csr"
+            | "load_der_x509_csr"
+            | "CertificateBuilder"
+            | "CertificateSigningRequestBuilder" => {
+                self.emit_certificate(f, "X.509", symbol, provider);
+            }
+            "random_serial_number" => self.emit_strong_random(f, symbol, symbol, provider),
+            _ => {}
+        }
+    }
+
     /// Handle `key.sign(...)`, `key.verify(...)`, `key.encrypt(...)`, `key.decrypt(...)`
     /// when pyca padding / ECDSA scheme arguments identify the asymmetric algorithm even
     /// if the receiver `key` is a parameter or attribute.
@@ -2629,6 +2647,9 @@ impl PythonAnalysis<'_> {
                 })
                 .unwrap_or_default();
             Value::Instance(InstanceKind::RsaOaep, hash, provider)
+        } else if let Some(name) = primitive_path.strip_prefix("x509.") {
+            self.pyca_x509(f, symbol, name, provider);
+            Value::Unknown
         } else if let Some(load_fn) = primitive_path.strip_prefix("serialization.")
             && matches!(
                 load_fn,

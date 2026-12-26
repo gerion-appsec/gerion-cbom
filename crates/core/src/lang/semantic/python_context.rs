@@ -596,11 +596,15 @@ impl PythonAnalysis<'_> {
                     self.py_algorithm_reference(n, path);
                 }
             }
-            "string" => {
-                if let Value::Literal(text) = value {
-                    self.py_standard_identifier_string(n, text);
+            "string" => match value {
+                Value::Literal(text) => self.py_standard_identifier_string(n, text),
+                // `b"ssh-ed25519"`: the value keeps only the length, the source has the text.
+                Value::Bytes(_) => {
+                    let text = self.text(n);
+                    self.py_standard_identifier_string(n, &text[2..text.len() - 1]);
                 }
-            }
+                _ => {}
+            },
             _ => {}
         }
     }
@@ -719,6 +723,10 @@ impl PythonAnalysis<'_> {
                         _ => None,
                     };
                     curve.map(|c| ("EC".into(), "pke", None, Some(c.into())))
+                } else if let Some(key) = ppath.strip_prefix("asymmetric.")
+                    && n.parent().is_some_and(|p| p.kind() == "pair")
+                {
+                    resolve_pyca_key_class(key).map(|(alg, prim)| (alg.into(), prim, None, None))
                 } else {
                     None
                 }
@@ -799,7 +807,10 @@ impl PythonAnalysis<'_> {
         if !is_identifier_string_context(n, self.core.code) {
             return;
         }
-        let conf = if self.in_py_class_body() {
+        let is_default = n
+            .parent()
+            .is_some_and(|p| matches!(p.kind(), "default_parameter" | "typed_default_parameter"));
+        let conf = if is_default || self.in_py_class_body() {
             Confidence::ConfigurationDefault
         } else {
             Confidence::Resolved
@@ -921,6 +932,10 @@ fn is_identifier_string_context(n: Node, code: &str) -> bool {
         | "list"
         | "set"
         | "return_statement" => true,
+        // Parameter defaults (`def sign(data, alg="RS256")`).
+        "default_parameter" | "typed_default_parameter" => parent
+            .child_by_field_name("value")
+            .is_some_and(|v| v.id() == n.id()),
         // Direct constant assignment (`name = "RS256"`, `DEFAULT_ALG = "HS256"`).
         "assignment" => parent
             .child_by_field_name("right")
@@ -1019,6 +1034,22 @@ fn resolve_pyca_cipher_ref(leaf: &str) -> Option<(String, &'static str)> {
         _ => return None,
     };
     Some((leaf.into(), prim))
+}
+
+/// The algorithm and primitive of a pyca key class that belongs to one algorithm
+/// (`ed25519.Ed25519PrivateKey`), as a table that maps names to key classes gives it.
+fn resolve_pyca_key_class(path: &str) -> Option<(&'static str, &'static str)> {
+    let (_, class) = path.split_once('.')?;
+    match class
+        .strip_suffix("PrivateKey")
+        .or_else(|| class.strip_suffix("PublicKey"))?
+    {
+        "Ed25519" => Some(("Ed25519", "signature")),
+        "Ed448" => Some(("Ed448", "signature")),
+        "X25519" => Some(("X25519", "key-agree")),
+        "X448" => Some(("X448", "key-agree")),
+        _ => None,
+    }
 }
 
 fn resolve_pycryptodome_hash_ref(leaf: &str) -> Option<(String, &'static str)> {
