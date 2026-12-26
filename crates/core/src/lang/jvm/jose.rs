@@ -532,9 +532,12 @@ impl<S: JvmSyntax> JvmAnalysis<'_, S> {
         }
     }
 
-    /// Whether the constant `n` is only asked for its members: `n.contains(x)`, or the reference
-    /// `n::contains`.
+    /// Whether the constant `n` is only asked for its members: `n.contains(x)`, the reference
+    /// `n::contains`, or Kotlin's `x in n`.
     fn is_membership_test(&self, n: Node) -> bool {
+        if S::is_membership_operand(n) {
+            return true;
+        }
         let Some(parent) = n.parent() else {
             return false;
         };

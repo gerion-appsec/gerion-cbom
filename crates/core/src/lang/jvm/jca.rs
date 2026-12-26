@@ -131,10 +131,14 @@ impl<S: JvmSyntax> JvmAnalysis<'_, S> {
                         .is_some_and(|p| p == prefix || p.starts_with(&format!("{prefix}.")))))
     }
 
-    /// Whether the constructed class `class_path` can be the class of its name in `package`. A
-    /// file with neither a package nor imports, such as a snippet, says nothing about where its
-    /// classes come from, and is read as using the library's.
-    fn may_construct(&self, class_path: &str, package: &str) -> bool {
+    /// Whether the class `class_path` constructed at `target` can be the class of its name in
+    /// `package`. A type the file declares is its own. A file with neither a package nor
+    /// imports, such as a snippet, says nothing about where its other classes come from, and is
+    /// read as using the library's.
+    pub(super) fn may_construct(&mut self, target: Node, class_path: &str, package: &str) -> bool {
+        if !class_path.contains('.') && self.declares_type(target, class_path) {
+            return false;
+        }
         let unstated = !class_path.contains('.')
             && self.java.project.package_name().is_none()
             && self.java.imports.is_empty()
@@ -154,7 +158,7 @@ impl<S: JvmSyntax> JvmAnalysis<'_, S> {
                 !group
                     .packages
                     .iter()
-                    .any(|p| self.may_construct(class_path, p))
+                    .any(|p| self.may_construct(target, class_path, p))
             });
         if foreign {
             self.replace(target);
@@ -740,7 +744,7 @@ impl<S: JvmSyntax> JvmAnalysis<'_, S> {
         }
         if constructor
             && class == "SecretKeySpec"
-            && (!class_path.contains('.') || class_path == "javax.crypto.spec.SecretKeySpec")
+            && self.may_construct(target, &class_path, "javax.crypto.spec")
             && let Some(Value::Literal(algorithm)) = args.last().map(|n| self.value(*n))
             && let Some((name, p)) = parse_jca_string(&algorithm)
             && let Some(primitive) = p.algorithm_properties.and_then(|p| p.primitive)
@@ -772,7 +776,7 @@ impl<S: JvmSyntax> JvmAnalysis<'_, S> {
             );
         }
         if constructor && class == "SecureRandom" {
-            if self.may_construct(&class_path, "java.security") {
+            if self.may_construct(target, &class_path, "java.security") {
                 let provider = self.jce_provider(&class_path, class);
                 self.algorithm(
                     target,
@@ -1391,7 +1395,7 @@ impl<S: JvmSyntax> JvmAnalysis<'_, S> {
                 let (algorithm, primitive) = key_spec_algorithm(class)?;
                 let package = KEY_SPEC_PACKAGES
                     .iter()
-                    .find(|package| self.may_construct(class_path, package))?;
+                    .find(|package| self.may_construct(target, class_path, package))?;
                 let provider = provider_purl_for_path(&maven::Maven, package);
                 self.algorithm(
                     target,

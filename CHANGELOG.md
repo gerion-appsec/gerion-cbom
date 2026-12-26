@@ -9,7 +9,7 @@ Changes that a user can notice. The format follows [Keep a Changelog](https://ke
 - Kotlin: Auth0 `Algorithm.RSA256(…)` and the other factories, as in Java.
 - Java and Kotlin: Nimbus algorithm families (`JWSAlgorithm.Family.EC`), as the algorithm without a hash or a curve.
 - Java and Kotlin: `DHParameterSpec` and the RSA, EC, DSA and DH key specifications, as their algorithm.
-- Java and Kotlin: TLS opened through Apache HttpClient 4 and 5, Netty (also as gRPC repackages it) and `HttpsURLConnection`, with the versions the call lists. Apache HttpClient and Netty are recognised as libraries when their TLS classes are imported.
+- Java and Kotlin: TLS opened through Apache HttpClient 4 and 5, Netty (also as gRPC repackages it) and `HttpsURLConnection`, with the versions the call lists as strings or library constants. Apache HttpClient and Netty are recognised as libraries when their TLS classes are imported.
 - Python: pyca certificates that are loaded or built (`x509.load_pem_x509_certificate`, `x509.CertificateBuilder`), as an `X.509` certificate, and `x509.random_serial_number`, as `os.urandom`, which it draws from.
 - Python: pyca Ed25519, Ed448, X25519 and X448 key classes in a table that maps names to them.
 - Python: SSH, JWA and TLS identifiers written as bytes (`b"ssh-ed25519"`) or as the default of a parameter, the latter with confidence 0.6.
@@ -18,9 +18,9 @@ Changes that a user can notice. The format follows [Keep a Changelog](https://ke
 
 ### Fixed
 
-- Java and Kotlin: a project class that shares its name with a library's, such as an own `SecureRandom` or `AESEngine`, reports nothing. The constructor was matched by its bare name, whatever the file imported.
+- Java and Kotlin: constructing a project class that shares its name with one of the JCA, Bouncy Castle or Spring Security, such as an own `SecureRandom`, `AESEngine` or `BCryptPasswordEncoder`, reports nothing. The constructor was matched by its bare name, whatever the file imported or declared.
 - Java and Kotlin: `new java.security.SecureRandom()` and, in Kotlin, `SecureRandom` imported under an alias are reported.
-- Kotlin: a value cast to a class (`(x as Mac).doFinal()`) is read as that class, as in Java.
+- Kotlin: a value cast to a class (`(x as SSLSocket).enabledProtocols = arrayOf("TLSv1.2")`) is read as that class, as in Java.
 
 ## [0.9.0] - 2026-12-18
 

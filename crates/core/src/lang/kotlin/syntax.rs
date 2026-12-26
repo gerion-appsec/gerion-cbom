@@ -985,6 +985,15 @@ impl JvmSyntax for KotlinGrammar {
         }
     }
 
+    fn is_membership_operand(n: Node<'_>) -> bool {
+        n.parent().is_some_and(|parent| match parent.kind() {
+            "range_test" => true,
+            // `x is T` has a type on its right, never an expression.
+            "check_expression" => named(parent).last() == Some(&n),
+            _ => false,
+        })
+    }
+
     /// The member of a `callable_reference` (`make` in `Foo::make` and `::make`); `None` for
     /// `Foo::class`.
     fn method_reference_name(n: Node<'_>) -> Option<Node<'_>> {

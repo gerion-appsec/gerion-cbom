@@ -166,3 +166,43 @@ def test_kotlin_property_opens_tls(tmp_path: Path) -> None:
     )
     lines, _ = _protocols(tmp_path, "Open.kt", source, "1.7")
     assert lines == {"TLS": [3]}
+
+
+@pytest.mark.parametrize(
+    ("call", "expected"),
+    [
+        ('SSLConnectionSocketFactoryBuilder.create().setTlsVersions("TLSv1")', {"TLSv1.0"}),
+        ("SSLConnectionSocketFactoryBuilder.create().setSslContext(c).setTlsVersions(TLS.V_1_2, TLS.V_1_3)", {"TLSv1.2", "TLSv1.3"}),
+        ("ClientTlsStrategyBuilder.create().setTlsVersions(TLS.V_1_1)", {"TLSv1.1"}),
+        ('SslContextBuilder.forClient().protocols(Arrays.asList("TLSv1.2"))', {"TLSv1.2"}),
+        ('SslContextBuilder.forClient().protocols(new String[] {"TLSv1.2"})', {"TLSv1.2"}),
+        ("SslContextBuilder.forClient().protocols(SslProtocols.TLS_v1_2)", {"TLSv1.2"}),
+        ("SslContextBuilder.forClient().protocols(chosen)", set()),
+    ],
+)  # fmt: skip
+def test_versions_a_builder_sets(tmp_path: Path, call: str, expected: set[str]) -> None:
+    source = (
+        "import io.netty.handler.ssl.SslContextBuilder;\n"
+        "import io.netty.handler.ssl.SslProtocols;\n"
+        "import java.util.Arrays;\n"
+        "import org.apache.hc.client5.http.ssl.*;\n"
+        "import org.apache.hc.core5.http.ssl.TLS;\n"
+        f"class A {{ Object o = {call}.build(); }}\n"
+    )
+    lines, _ = _protocols(tmp_path, "A.java", source, "1.7")
+    assert set(lines) == {"TLS"} | expected
+
+
+def test_grpc_netty_is_its_own_library(tmp_path: Path) -> None:
+    source = (
+        "import io.grpc.netty.shaded.io.netty.handler.ssl.SslContextBuilder;\n"
+        "class A { Object o = SslContextBuilder.forClient().build(); }\n"
+    )
+    _, provides = _protocols(tmp_path, "A.java", source, "1.7")
+    assert provides == {"pkg:maven/io.grpc/grpc-netty-shaded": {"TLS"}}
+
+
+def test_a_nested_class_wins_over_a_wildcard_import(tmp_path: Path) -> None:
+    source = "import io.netty.handler.ssl.*\nclass SslHandler(x: Any)\nval h = SslHandler(1)\n"
+    lines, _ = _protocols(tmp_path, "A.kt", source, "1.7")
+    assert lines == {}

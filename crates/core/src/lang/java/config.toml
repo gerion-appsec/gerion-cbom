@@ -21,7 +21,8 @@ classes = [
 ]
 
 [[constructors]]
-packages = ["org.bouncycastle"]
+# Spongy Castle is Bouncy Castle under another package.
+packages = ["org.bouncycastle", "org.spongycastle"]
 classes = [
   "SHA256Digest", "SHA384Digest", "SHA512Digest", "SHA1Digest", "MD5Digest",
   "AESEngine", "RSAEngine", "RSABlindedEngine", "RSACoreEngine",

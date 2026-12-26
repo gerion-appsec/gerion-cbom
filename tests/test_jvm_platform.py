@@ -691,3 +691,41 @@ def test_a_library_constructor_is_reported_however_it_is_named(
 def test_same_named_classes_and_mocks_report_nothing(tmp_path: Path, name: str) -> None:
     bom = _scan(tmp_path, name, NEGATIVES[name])
     assert _by_name(bom) == {}
+
+
+@pytest.mark.parametrize(
+    "test",
+    [
+        "alg in JWSAlgorithm.Family.EC",
+        "alg !in JWSAlgorithm.Family.EC",
+        "when (alg) { in JWSAlgorithm.Family.EC -> true; else -> false }",
+        "JWSAlgorithm.Family.EC?.contains(alg)",
+    ],
+)
+def test_kotlin_membership_of_a_nimbus_family_is_not_a_use(tmp_path: Path, test: str) -> None:
+    source = f"import com.nimbusds.jose.JWSAlgorithm\nfun check(alg: JWSAlgorithm) = {test}\n"
+    assert _by_name(_scan(tmp_path, "Check.kt", source)) == {}
+
+
+@pytest.mark.parametrize(
+    ("name", "source"),
+    [
+        ("A.java", "import com.ex.BCryptPasswordEncoder;\nclass A { Object o = new BCryptPasswordEncoder(); }"),
+        ("A.kt", "import com.ex.SCryptPasswordEncoder\nval o = SCryptPasswordEncoder()\n"),
+        ("A.java", 'package app;\nclass A { Object o = new SecretKeySpec(k, "AES"); }'),
+        ("A.kt", "import java.security.*\nclass SecureRandom\nval r = SecureRandom()\n"),
+        ("A.java", "import org.bouncycastle.crypto.engines.*;\nclass A { Object o = new AESEngine(); static class AESEngine {} }"),
+        ("A.java", "import java.security.spec.*;\nclass A { Object o = new RSAPublicKeySpec(n, e); static class RSAPublicKeySpec {} }"),
+    ],
+)  # fmt: skip
+def test_a_project_class_with_a_library_name_is_not_the_library(
+    tmp_path: Path, name: str, source: str
+) -> None:
+    assert _by_name(_scan(tmp_path, name, source)) == {}
+
+
+def test_spongy_castle_is_bouncy_castle(tmp_path: Path) -> None:
+    source = (
+        "import org.spongycastle.crypto.engines.AESEngine;\nclass A { Object o = new AESEngine(); }"
+    )
+    assert _by_name(_scan(tmp_path, "A.java", source))["AES"] == [2]

@@ -61,6 +61,8 @@ pub(crate) const HTTPCLIENT: &str = "pkg:maven/org.apache.httpcomponents/httpcli
 pub(crate) const HTTPCLIENT5: &str = "pkg:maven/org.apache.httpcomponents.client5/httpclient5";
 /// PURL of Netty's TLS handler.
 pub(crate) const NETTY: &str = "pkg:maven/io.netty/netty-handler";
+/// PURL of the Netty that gRPC repackages.
+pub(crate) const GRPC_NETTY_SHADED: &str = "pkg:maven/io.grpc/grpc-netty-shaded";
 /// PURL of kotpass, the `KeePass` (KDBX) library whose engines port Bouncy Castle's.
 pub(crate) const KOTPASS: &str = "pkg:maven/app.keemobile/kotpass";
 
@@ -207,13 +209,11 @@ static LIBRARIES: &[LibraryRule] = &[
         "Apache HttpClient 5",
         HTTPCLIENT5,
     ),
+    LibraryRule::package(&["io.netty.handler.ssl"], "Netty", NETTY),
     LibraryRule::package(
-        &[
-            "io.netty.handler.ssl",
-            "io.grpc.netty.shaded.io.netty.handler.ssl",
-        ],
-        "Netty",
-        NETTY,
+        &["io.grpc.netty.shaded.io.netty.handler.ssl"],
+        "gRPC Netty Shaded",
+        GRPC_NETTY_SHADED,
     ),
     LibraryRule::package(
         &["org.apache.commons.crypto"],

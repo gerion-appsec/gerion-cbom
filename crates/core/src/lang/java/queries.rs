@@ -36,7 +36,7 @@ fn build_java_query(cfg: &JavaScannerConfig) -> String {
         ));
     }
 
-    // 5. Type declarations — Key var, PrivateKey var, etc.
+    // 3. Type declarations — Key var, PrivateKey var, etc.
     let type_classes: Vec<String> = cfg
         .type_declarations
         .iter()
@@ -56,7 +56,7 @@ fn build_java_query(cfg: &JavaScannerConfig) -> String {
         ));
     }
 
-    // 6. Enum constants — SignatureAlgorithm.HS256
+    // 4. Enum constants — SignatureAlgorithm.HS256
     let enum_classes: Vec<String> = cfg
         .enum_constants
         .iter()
