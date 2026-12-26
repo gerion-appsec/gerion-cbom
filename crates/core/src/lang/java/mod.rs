@@ -254,8 +254,7 @@ pub(in crate::lang) fn enum_constant_finding(
     Some(finding)
 }
 
-/// The asset a constructed class names: a secure random generator, key material or a
-/// Bouncy Castle engine whose class name is the algorithm (`SHA256Digest`, `AESEngine`).
+/// The asset a constructed class names: key material or a Bouncy Castle engine whose class name is the algorithm (`SHA256Digest`, `AESEngine`).
 /// Shared with the Kotlin plugin.
 pub(in crate::lang) fn constructed_class_finding(
     text: &str,
@@ -263,23 +262,7 @@ pub(in crate::lang) fn constructed_class_finding(
     col: usize,
     file_path: &str,
 ) -> Option<Finding> {
-    let upper = text.to_uppercase();
-
-    // Cryptographic randomness generator (SecureRandom and its subclasses).
-    if upper.contains("SECURERANDOM") {
-        let (canonical, crypto_type) = lookup_algorithm("SECURERANDOM")?;
-        return Some(asset_finding(
-            canonical,
-            "Detected strong randomness generator".to_string(),
-            crypto_type.into_properties(),
-            text,
-            file_path,
-            line,
-            col,
-        ));
-    }
-
-    match lookup_algorithm(&upper) {
+    match lookup_algorithm(&text.to_uppercase()) {
         Some((_, CryptoType::Material { type_: mat_type })) => {
             Some(material_finding(text, mat_type, file_path, line, col))
         }

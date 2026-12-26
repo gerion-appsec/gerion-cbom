@@ -500,6 +500,79 @@ class MockTest {
 }
 
 
+# A constructor the library also has, by the way the file names the class; `{new}` is empty in
+# Kotlin and `new ` in Java. Kotlin adds the import alias.
+FOREIGN_CONSTRUCTORS = {
+    "own-package": ("package app;", "SecureRandom", "AESEngine"),
+    "other-import": (
+        "import com.example.SecureRandom;\nimport com.example.AESEngine;",
+        "SecureRandom",
+        "AESEngine",
+    ),
+    "other-wildcard": ("import com.example.*;", "SecureRandom", "AESEngine"),
+}
+LIBRARY_CONSTRUCTORS = {
+    "import": (
+        "import java.security.SecureRandom;\nimport org.bouncycastle.crypto.engines.AESEngine;",
+        "SecureRandom",
+        "AESEngine",
+    ),
+    "wildcard": (
+        "import java.security.*;\nimport org.bouncycastle.crypto.engines.*;",
+        "SecureRandom",
+        "AESEngine",
+    ),
+    "full-name": (
+        "import org.bouncycastle.crypto.engines.AESEngine;",
+        "java.security.SecureRandom",
+        "AESEngine",
+    ),
+}
+KOTLIN_FOREIGN_ALIAS = (
+    "import com.example.Foo as SecureRandom\nimport com.example.Bar as AESEngine",
+    "SecureRandom",
+    "AESEngine",
+)
+KOTLIN_LIBRARY_ALIAS = (
+    """\
+import java.security.SecureRandom as Rng
+import org.bouncycastle.crypto.engines.AESEngine as Block""",
+    "Rng",
+    "Block",
+)
+
+
+def _constructors(case: tuple[str, str, str], language: str) -> str:
+    header, random, engine = case
+    if language == "java":
+        return f"{header}\nclass Use {{ Object r = new {random}(); Object e = new {engine}(); }}\n"
+    return f"{header.replace(';', '')}\nclass Use {{ val r = {random}(); val e = {engine}() }}\n"
+
+
+@pytest.mark.parametrize(
+    "case,language",
+    [(case, language) for case in FOREIGN_CONSTRUCTORS.values() for language in ("java", "kt")]
+    + [(KOTLIN_FOREIGN_ALIAS, "kt")],
+)
+def test_a_constructor_of_another_class_with_a_library_name_reports_nothing(
+    tmp_path: Path, case: tuple[str, str, str], language: str
+) -> None:
+    assert _by_name(_scan(tmp_path, f"Use.{language}", _constructors(case, language))) == {}
+
+
+@pytest.mark.parametrize(
+    "case,language",
+    [(case, language) for case in LIBRARY_CONSTRUCTORS.values() for language in ("java", "kt")]
+    + [(KOTLIN_LIBRARY_ALIAS, "kt")],
+)
+def test_a_library_constructor_is_reported_however_it_is_named(
+    tmp_path: Path, case: tuple[str, str, str], language: str
+) -> None:
+    found = _by_name(_scan(tmp_path, f"Use.{language}", _constructors(case, language)))
+    line = case[0].count("\n") + 2
+    assert found == {"SecureRandom": [line], "AES": [line]}
+
+
 @pytest.mark.parametrize("name", sorted(NEGATIVES))
 def test_same_named_classes_and_mocks_report_nothing(tmp_path: Path, name: str) -> None:
     bom = _scan(tmp_path, name, NEGATIVES[name])

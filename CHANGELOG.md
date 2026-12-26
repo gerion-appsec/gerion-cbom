@@ -4,6 +4,11 @@ Changes that a user can notice. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Fixed
+
+- Java and Kotlin: a project class that shares its name with a library's, such as an own `SecureRandom` or `AESEngine`, reports nothing. The constructor was matched by its bare name, whatever the file imported.
+- Java and Kotlin: `new java.security.SecureRandom()` and, in Kotlin, `SecureRandom` imported under an alias are reported.
+
 ## [0.9.0] - 2026-12-18
 
 ### Added

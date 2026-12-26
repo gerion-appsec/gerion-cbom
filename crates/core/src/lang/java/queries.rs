@@ -36,22 +36,6 @@ fn build_java_query(cfg: &JavaScannerConfig) -> String {
         ));
     }
 
-    // 3. Randomness constructors — new SecureRandom()
-    let rand_classes: Vec<String> = cfg
-        .randomness_constructors
-        .iter()
-        .flat_map(|g| g.classes.iter().cloned())
-        .collect();
-    if !rand_classes.is_empty() {
-        let p = alt(&rand_classes);
-        parts.push(format!(
-            r#"(object_creation_expression
-  type: (type_identifier) @class_name
-  (#match? @class_name "^({p})$")
-) @randomness"#
-        ));
-    }
-
     // 5. Type declarations — Key var, PrivateKey var, etc.
     let type_classes: Vec<String> = cfg
         .type_declarations

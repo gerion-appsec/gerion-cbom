@@ -110,6 +110,36 @@ impl<S: JvmSyntax> JvmAnalysis<'_, S> {
                         .is_some_and(|p| p == prefix || p.starts_with(&format!("{prefix}.")))))
     }
 
+    /// Whether the constructed class `class_path` can be the class of its name in `package`. A
+    /// file with neither a package nor imports, such as a snippet, says nothing about where its
+    /// classes come from, and is read as using the library's.
+    fn may_construct(&self, class_path: &str, package: &str) -> bool {
+        let unstated = !class_path.contains('.')
+            && self.java.project.package_name().is_none()
+            && self.java.imports.is_empty()
+            && self.java.wildcards.is_empty();
+        unstated || self.is_in_package_or_imported(class_path, package)
+    }
+
+    /// Drops the asset the syntactic pass reports for the constructor of `target` by its bare
+    /// name, when `class_path` is another class of that name.
+    fn drop_foreign_constructor(&mut self, target: Node, class_path: &str) {
+        let written = self.text(target);
+        let foreign = crate::lang::java::config::java_config()
+            .constructors
+            .iter()
+            .filter(|group| group.classes.iter().any(|c| c == written))
+            .any(|group| {
+                !group
+                    .packages
+                    .iter()
+                    .any(|p| self.may_construct(class_path, p))
+            });
+        if foreign {
+            self.replace(target);
+        }
+    }
+
     fn emit_certificate(
         &mut self,
         n: Node,
@@ -518,6 +548,7 @@ impl<S: JvmSyntax> JvmAnalysis<'_, S> {
         let class = class_path.rsplit('.').next().unwrap_or(&class_path);
         if constructor {
             self.record_security_spec_params(class, args);
+            self.drop_foreign_constructor(target, &class_path);
         }
 
         // Literal list builders for enhanced-for loops (Arrays.asList / List.of)
@@ -747,8 +778,12 @@ impl<S: JvmSyntax> JvmAnalysis<'_, S> {
             );
         }
         if constructor && class == "SecureRandom" {
-            if let Some(provider) = self.jce_provider(&class_path, class) {
-                self.attribute(target, provider);
+            if self.may_construct(&class_path, "java.security") {
+                let provider = self.jce_provider(&class_path, class);
+                self.algorithm(
+                    target,
+                    AlgorithmSpec::new(class, "SecureRandom", "drbg").provider(provider),
+                );
             }
             return Value::Unknown;
         }
