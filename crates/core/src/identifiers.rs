@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Elihú Salcedo
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Standard algorithm identifier tables (JWA, SSH, TLS) mapped to `CycloneDX` registry names.
+//! Standard algorithm identifier tables (JWA, SSH, TLS, Noise) mapped to `CycloneDX` registry names.
 //!
 //! Kept language-neutral so both the Python and Java handlers reuse it. Lookups return a
 //! [`StandardIdentifier`] naming the standard, the algorithm and its primitive.
@@ -10,7 +10,7 @@
 /// for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct StandardIdentifier {
-    /// The standard the identifier comes from: `jwa`, `ssh` or `tls`.
+    /// The standard the identifier comes from: `jwa`, `ssh`, `tls` or `noise`.
     pub standard: &'static str,
     /// The exported algorithm name (`HMAC-SHA-256`).
     pub algorithm: &'static str,
@@ -381,6 +381,53 @@ pub fn lookup_tls_cipher_suite(id: &str) -> Option<StandardIdentifier> {
     })
 }
 
+/// The key exchange, cipher and hash of a Noise protocol name
+/// (`Noise_XX_25519_ChaChaPoly_SHA256`, Noise specification section 8). `None` unless every
+/// part of the name is known.
+pub fn lookup_noise(id: &str) -> Option<[StandardIdentifier; 3]> {
+    let parts: Vec<&str> = id.strip_prefix("Noise_")?.split('_').collect();
+    let [pattern, exchange, cipher, hash] = parts.as_slice() else {
+        return None;
+    };
+    // A pattern is its letters, with `1` for a deferred one, then optional `+`-joined modifiers (`XXpsk3`).
+    let split = pattern
+        .find(|c| !matches!(c, 'N' | 'K' | 'X' | 'I' | '1'))
+        .unwrap_or(pattern.len());
+    let (letters, modifiers) = pattern.split_at(split);
+    if !matches!(letters.len(), 1..=4)
+        || letters.starts_with('1')
+        || !modifiers
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '+')
+    {
+        return None;
+    }
+    let exchange = match *exchange {
+        "25519" => StandardIdentifier::new("noise", "X25519", "key-agree", "X25519"),
+        "448" => StandardIdentifier::new("noise", "X448", "key-agree", "X448"),
+        "secp256k1" => StandardIdentifier::new("noise", "ECDH", "key-agree", "ECDH")
+            .with_curve("secg/secp256k1"),
+        _ => return None,
+    };
+    let cipher = match *cipher {
+        "ChaChaPoly" => {
+            StandardIdentifier::new("noise", "ChaCha20-Poly1305", "ae", "CHACHA20POLY1305")
+        }
+        "AESGCM" => StandardIdentifier::new("noise", "AES-256-GCM", "ae", "AES-256")
+            .with_mode("gcm")
+            .with_bits(256),
+        _ => return None,
+    };
+    let hash = match *hash {
+        "SHA256" => StandardIdentifier::new("noise", "SHA-256", "hash", "SHA-256"),
+        "SHA512" => StandardIdentifier::new("noise", "SHA-512", "hash", "SHA-512"),
+        "BLAKE2s" => StandardIdentifier::new("noise", "BLAKE2S-256", "hash", "BLAKE2S-256"),
+        "BLAKE2b" => StandardIdentifier::new("noise", "BLAKE2B-512", "hash", "BLAKE2B-512"),
+        _ => return None,
+    };
+    Some([exchange, cipher, hash])
+}
+
 /// Look up any standard JWA, SSH, or TLS algorithm identifier string.
 pub fn lookup_standard_identifier(id: &str) -> Option<StandardIdentifier> {
     lookup_jwa(id)
@@ -391,6 +438,34 @@ pub fn lookup_standard_identifier(id: &str) -> Option<StandardIdentifier> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn noise_names_split_into_their_algorithms() {
+        let names = |id| lookup_noise(id).map(|parts| parts.map(|p| p.algorithm));
+        assert_eq!(
+            names("Noise_XX_25519_ChaChaPoly_SHA256"),
+            Some(["X25519", "ChaCha20-Poly1305", "SHA-256"])
+        );
+        assert_eq!(
+            names("Noise_IKpsk2_448_AESGCM_BLAKE2b"),
+            Some(["X448", "AES-256-GCM", "BLAKE2B-512"])
+        );
+        assert_eq!(
+            names("Noise_X1X_25519_AESGCM_SHA512"),
+            Some(["X25519", "AES-256-GCM", "SHA-512"])
+        );
+        for id in [
+            "Noise",
+            "Noise_XX",
+            "Noise_XX_25519_ChaChaPoly",
+            "Noise_XX_25519_ChaChaPoly_SHA256_extra",
+            "Noise_level_25519_ChaChaPoly_SHA256",
+            "Noise_XX_25519_ROT13_SHA256",
+            "noise_XX_25519_ChaChaPoly_SHA256",
+        ] {
+            assert_eq!(names(id), None, "{id}");
+        }
+    }
 
     #[test]
     fn jwa_identifiers_map_to_registry_names() {

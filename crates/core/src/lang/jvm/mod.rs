@@ -11,7 +11,7 @@
 //! - `jca`: the JCA/JCE core; `jose`: the JOSE libraries; `libraries`: Bouncy Castle,
 //!   liboqs-java, Shiro, Spring Security, `WebAuthn4J`, XML-DSig, `OpenSAML` and Tink;
 //!   `android`: the Android keystore and `AndroidX` Security; `okhttp`: `OkHttp` TLS and pinning,
-//!   Okio hashing.
+//!   Okio hashing; `tls`: TLS through Apache `HttpClient`, Netty and `HttpsURLConnection`.
 //! - `names`: JCA algorithm strings (`parse_jca_string`, re-exported as
 //!   `crate::utils::parse_jca_string`), curves and liboqs names.
 //! - `project` and `values`: the per-file project facts and their cross-file resolution.
@@ -35,6 +35,7 @@ mod okhttp;
 mod project;
 mod random;
 mod stubs;
+mod tls;
 pub(in crate::lang) mod values;
 
 pub(in crate::lang) use analysis::{JavaAnalysis, JvmAnalysis, TopLevel};

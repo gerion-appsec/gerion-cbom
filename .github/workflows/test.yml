@@ -12,7 +12,7 @@ jobs:
   rust-and-policies:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: cargo fmt --all -- --check
       - run: cargo clippy --locked --workspace --all-targets -- -D warnings
       - run: cargo test --locked --workspace
@@ -26,7 +26,7 @@ jobs:
           grammars=$(cargo tree --locked --workspace -e normal --prefix none | grep -i kotlin | sort -u)
           echo "$grammars"
           test "$(printf '%s\n' "$grammars" | grep -c .)" -eq 1
-      - uses: open-policy-agent/setup-opa@v2.4.0
+      - uses: open-policy-agent/setup-opa@b2b258e089860efaadaaf71bf6e3aecb4a3eeff1 # v2.4.0
         with:
           version: "1.23.3"
       - run: opa fmt --fail --diff policies
@@ -39,14 +39,14 @@ jobs:
       run:
         working-directory: viewer
     steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-node@v7.2.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
           cache: npm
           cache-dependency-path: viewer/package-lock.json
       # check:policy compiles policies/ and compares it with the packaged policy.wasm.
-      - uses: open-policy-agent/setup-opa@v2.4.0
+      - uses: open-policy-agent/setup-opa@b2b258e089860efaadaaf71bf6e3aecb4a3eeff1 # v2.4.0
         with:
           version: "1.23.3"
       - run: npm ci
@@ -61,8 +61,8 @@ jobs:
       matrix:
         python: ["3.12", "3.13", "3.14", "3.15"]
     steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.10"
           python-version: ${{ matrix.python }}

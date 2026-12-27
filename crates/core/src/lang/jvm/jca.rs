@@ -23,7 +23,6 @@ use crate::lang::semantic::{
     AlgorithmSpec, CoreAccess, Emission, InstanceKind, KeySpec, Role, TextPart, UnresolvedSpec,
     Value, is_entry_path, provider_purl_for_path,
 };
-use crate::model::CryptoProperties;
 use tree_sitter::Node;
 
 /// A JCA factory call `class.method(literal)` for `JvmAnalysis::emit_jca_factory`.
@@ -35,6 +34,28 @@ struct JcaFactory<'s> {
     provider: Option<String>,
     /// The literal comes from a constant rather than a string literal at the call.
     resolved: bool,
+}
+
+/// The packages of the key and parameter specifications [`key_spec_algorithm`] names.
+const KEY_SPEC_PACKAGES: [&str; 3] = [
+    "java.security.spec",
+    "javax.crypto.spec",
+    "org.bouncycastle.jce.spec",
+];
+
+/// The algorithm and primitive of a specification class that belongs to one algorithm
+/// (`RSAPublicKeySpec`, `DHParameterSpec`), named as `KeyFactory` names them.
+fn key_spec_algorithm(class: &str) -> Option<(&'static str, &'static str)> {
+    match class {
+        "RSAPublicKeySpec"
+        | "RSAPrivateKeySpec"
+        | "RSAPrivateCrtKeySpec"
+        | "RSAMultiPrimePrivateCrtKeySpec" => Some(("RSA", "pke")),
+        "ECPublicKeySpec" | "ECPrivateKeySpec" => Some(("EC", "pke")),
+        "DSAPublicKeySpec" | "DSAPrivateKeySpec" => Some(("DSA", "signature")),
+        "DHPublicKeySpec" | "DHPrivateKeySpec" | "DHParameterSpec" => Some(("DH", "key-agree")),
+        _ => None,
+    }
 }
 
 /// The facts of a `Value::Service` receiver that `JvmAnalysis::handle_service_call` needs.
@@ -102,37 +123,44 @@ impl<S: JvmSyntax> JvmAnalysis<'_, S> {
     ) -> bool {
         class_path.starts_with(&format!("{prefix}."))
             || (!class_path.contains('.')
-                && (self.has_wildcard(prefix)
-                    || self
-                        .java
-                        .project
-                        .package_name()
-                        .is_some_and(|p| p == prefix || p.starts_with(&format!("{prefix}.")))))
+                && (self.has_wildcard(prefix) || self.is_in_own_package(prefix)))
     }
 
-    fn emit_certificate(
-        &mut self,
-        n: Node,
-        name: &str,
-        symbol: &str,
-        provider: Option<String>,
-    ) -> &mut Finding {
-        let normalized = if name.eq_ignore_ascii_case("X509") || name.eq_ignore_ascii_case("X.509")
+    /// Whether the class `class_path` constructed at `target` can be the class of its name in
+    /// `package`. A type the file declares is its own, unless the file is the library's. A file
+    /// with neither a package nor imports, such as a snippet, says nothing about where its other
+    /// classes come from, and is read as using the library's.
+    pub(super) fn may_construct(&mut self, target: Node, class_path: &str, package: &str) -> bool {
+        if !class_path.contains('.')
+            && !self.is_in_own_package(package)
+            && self.declares_type(target, class_path)
         {
-            "X.509".to_string()
-        } else {
-            name.to_string()
-        };
-        self.emit(
-            n,
-            Emission {
-                symbol,
-                name: normalized,
-                props: CryptoProperties::from_material("certificate"),
-                parent: None,
-                provider,
-            },
-        )
+            return false;
+        }
+        let unstated = !class_path.contains('.')
+            && self.java.project.package_name().is_none()
+            && self.java.imports.is_empty()
+            && self.java.wildcards.is_empty();
+        unstated || self.is_in_package_or_imported(class_path, package)
+    }
+
+    /// Drops the asset the syntactic pass reports for the constructor of `target` by its bare
+    /// name, when `class_path` is another class of that name.
+    fn drop_foreign_constructor(&mut self, target: Node, class_path: &str) {
+        let written = self.text(target);
+        let foreign = crate::lang::java::config::java_config()
+            .constructors
+            .iter()
+            .filter(|group| group.classes.iter().any(|c| c == written))
+            .any(|group| {
+                !group
+                    .packages
+                    .iter()
+                    .any(|p| self.may_construct(target, class_path, p))
+            });
+        if foreign {
+            self.replace(target);
+        }
     }
 
     pub(in crate::lang) fn java_field_access(&mut self, n: Node, path: &str, name: &str) -> Value {
@@ -518,6 +546,7 @@ impl<S: JvmSyntax> JvmAnalysis<'_, S> {
         let class = class_path.rsplit('.').next().unwrap_or(&class_path);
         if constructor {
             self.record_security_spec_params(class, args);
+            self.drop_foreign_constructor(target, &class_path);
         }
 
         // Literal list builders for enhanced-for loops (Arrays.asList / List.of)
@@ -544,6 +573,10 @@ impl<S: JvmSyntax> JvmAnalysis<'_, S> {
 
         // OkHttp certificate pins and connection specs; Okio hashes
         if let Some(val) = self.handle_okhttp_call(call, target, &class_path) {
+            return val;
+        }
+        // TLS through Apache HttpClient, Netty and HttpsURLConnection
+        if let Some(val) = self.handle_tls_call(call, target, &class_path, class) {
             return val;
         }
         if let Some(receiver) = okio_receiver
@@ -679,13 +712,7 @@ impl<S: JvmSyntax> JvmAnalysis<'_, S> {
             .first()
             .and_then(|a| S::array_items(*a, self.core.code))
         {
-            let literals: Vec<(Node, String)> = items
-                .into_iter()
-                .filter_map(|elem| match self.value(elem) {
-                    Value::Literal(s) => Some((elem, s)),
-                    _ => None,
-                })
-                .collect();
+            let literals = self.literals(&items);
             if method == "setEnabledCipherSuites" {
                 // One TLS protocol per call with all its suites, recorded at each suite
                 // literal so every line keeps its occurrence.
@@ -715,7 +742,7 @@ impl<S: JvmSyntax> JvmAnalysis<'_, S> {
         }
         if constructor
             && class == "SecretKeySpec"
-            && (!class_path.contains('.') || class_path == "javax.crypto.spec.SecretKeySpec")
+            && self.may_construct(target, &class_path, "javax.crypto.spec")
             && let Some(Value::Literal(algorithm)) = args.last().map(|n| self.value(*n))
             && let Some((name, p)) = parse_jca_string(&algorithm)
             && let Some(primitive) = p.algorithm_properties.and_then(|p| p.primitive)
@@ -747,8 +774,12 @@ impl<S: JvmSyntax> JvmAnalysis<'_, S> {
             );
         }
         if constructor && class == "SecureRandom" {
-            if let Some(provider) = self.jce_provider(&class_path, class) {
-                self.attribute(target, provider);
+            if self.may_construct(target, &class_path, "java.security") {
+                let provider = self.jce_provider(&class_path, class);
+                self.algorithm(
+                    target,
+                    AlgorithmSpec::new(class, "SecureRandom", "drbg").provider(provider),
+                );
             }
             return Value::Unknown;
         }
@@ -1358,7 +1389,18 @@ impl<S: JvmSyntax> JvmAnalysis<'_, S> {
                 );
                 Some(Value::Algorithm(name))
             }
-            _ => None,
+            _ => {
+                let (algorithm, primitive) = key_spec_algorithm(class)?;
+                let package = KEY_SPEC_PACKAGES
+                    .iter()
+                    .find(|package| self.may_construct(target, class_path, package))?;
+                let provider = provider_purl_for_path(&maven::Maven, package);
+                self.algorithm(
+                    target,
+                    AlgorithmSpec::new(class, algorithm, primitive).provider(provider),
+                );
+                Some(Value::Unknown)
+            }
         }
     }
 

@@ -1205,7 +1205,7 @@ impl JavaContext {
                         .size = key_size;
                     let algo_name = algo.name.clone();
                     findings.push(Finding {
-                        direct_algorithm: Some(algo_name),
+                        direct_algorithm: Some(algo_name.into()),
                         provider_purl: None,
                         name: mat_type.into(),
                         kind: FindingKind::Asset,

@@ -35,8 +35,8 @@ Password arguments are never read. A literal that does not look like a file path
 | Spring Boot `application*` and `bootstrap*` (`.properties`, `.yml`, `.yaml`) | `server.ssl` protocol, enabled protocols, ciphers, key store type and trust store type |
 | nginx `*.conf` | `ssl_protocols`, `ssl_ciphers` |
 | Apache httpd `*.conf` | `SSLProtocol` (including `all`, `+` and `-`), `SSLCipherSuite` |
-| Java and Kotlin code | `SSLContext.getInstance`, `setEnabledProtocols`, `setEnabledCipherSuites` |
-| Python code | `ssl` protocol and minimum versions, `set_ciphers` |
+| Java and Kotlin code | `SSLContext.getInstance`, `setEnabledProtocols`, `setEnabledCipherSuites`; connections of Apache HttpClient, Netty and `HttpsURLConnection`, as `TLS` when the call lists no version |
+| Python code | `ssl` protocol and minimum versions, `set_ciphers`; gRPC TLS credentials, as `TLS` |
 
 Each version is a `protocol` component:
 

@@ -4,9 +4,9 @@
 //! Java detection configuration embedded from `config.toml`.
 //!
 //! The TOML is parsed once per process into plain structs. Two consumers read it:
-//! `queries` turns `constructors`, `randomness_constructors`, `type_declarations` and
-//! `enum_constants` into the tree-sitter crypto query, and the semantic JCA handler reads
-//! `factory_methods` and `protocol_factories`. Invalid embedded data is a programmer error and
+//! `queries` turns `constructors`, `type_declarations` and `enum_constants` into the tree-sitter
+//! crypto query, and the semantic JCA handler reads `factory_methods`, `protocol_factories` and
+//! the packages of `constructors`. Invalid embedded data is a programmer error and
 //! panics at first use; the scanner unit tests exercise it.
 
 use serde::Deserialize;
@@ -17,21 +17,26 @@ pub(crate) struct JavaScannerConfig {
     #[serde(default)]
     pub(crate) factory_methods: Vec<JavaFactoryGroup>,
     #[serde(default)]
-    pub(crate) constructors: Vec<JavaClassGroup>,
+    pub(crate) constructors: Vec<JavaConstructorGroup>,
     #[serde(default)]
     pub(crate) type_declarations: Vec<JavaClassGroup>,
     #[serde(default)]
     pub(crate) enum_constants: Vec<JavaClassGroup>,
     #[serde(default)]
     pub(crate) protocol_factories: Vec<JavaFactoryGroup>,
-    #[serde(default)]
-    pub(crate) randomness_constructors: Vec<JavaClassGroup>,
 }
 
 #[derive(Debug, Deserialize)]
 pub(crate) struct JavaFactoryGroup {
     pub(crate) classes: Vec<String>,
     pub(crate) method: String,
+}
+
+/// Classes whose construction names an asset, with the packages the library declares them in.
+#[derive(Debug, Deserialize)]
+pub(crate) struct JavaConstructorGroup {
+    pub(crate) packages: Vec<String>,
+    pub(crate) classes: Vec<String>,
 }
 
 #[derive(Debug, Deserialize)]

@@ -18,8 +18,8 @@ use super::{
 use crate::catalog::{CryptoType, lookup_algorithm};
 use crate::ecosystem::pypi;
 use crate::finding::{Confidence, FileLocation};
-use crate::identifiers::lookup_standard_identifier;
-use crate::lang::python::syntax::PythonGrammar;
+use crate::identifiers::{StandardIdentifier, lookup_noise, lookup_standard_identifier};
+use crate::lang::python::syntax::{PythonGrammar, bytes_text};
 use std::collections::{HashMap, HashSet};
 use tree_sitter::Node;
 
@@ -596,11 +596,16 @@ impl PythonAnalysis<'_> {
                     self.py_algorithm_reference(n, path);
                 }
             }
-            "string" => {
-                if let Value::Literal(text) = value {
-                    self.py_standard_identifier_string(n, text);
+            "string" => match value {
+                Value::Literal(text) => self.py_standard_identifier_string(n, text),
+                // `b"ssh-ed25519"`: the value keeps only the length, the source has the text.
+                Value::Bytes(_) => {
+                    if let Some(text) = bytes_text(self.text(n)) {
+                        self.py_standard_identifier_string(n, text);
+                    }
                 }
-            }
+                _ => {}
+            },
             _ => {}
         }
     }
@@ -719,6 +724,10 @@ impl PythonAnalysis<'_> {
                         _ => None,
                     };
                     curve.map(|c| ("EC".into(), "pke", None, Some(c.into())))
+                } else if let Some(key) = ppath.strip_prefix("asymmetric.")
+                    && self.is_mapped_value(n)
+                {
+                    resolve_pyca_key_class(key).map(|(alg, prim)| (alg.into(), prim, None, None))
                 } else {
                     None
                 }
@@ -749,6 +758,24 @@ impl PythonAnalysis<'_> {
             self.core.findings[idx].location.confidence = ref_confidence;
             self.record_ref_finding(n, idx);
         }
+    }
+
+    /// Whether `n` is a value of a dictionary, other than the fields of a `TypedDict`, which are
+    /// type annotations.
+    fn is_mapped_value(&self, n: Node) -> bool {
+        let Some(pair) = n.parent().filter(|p| p.kind() == "pair") else {
+            return false;
+        };
+        let function = pair
+            .parent()
+            .and_then(|dictionary| dictionary.parent())
+            .filter(|arguments| arguments.kind() == "argument_list")
+            .and_then(|arguments| arguments.parent())
+            .and_then(|call| call.child_by_field_name("function"));
+        !function.is_some_and(|f| {
+            matches!(self.value(f), Value::Path(p)
+                if matches!(p.as_str(), "typing.TypedDict" | "typing_extensions.TypedDict"))
+        })
     }
 
     /// When `algorithms.AES` appears inside a tuple/dict/list alongside `modes.CTR`,
@@ -789,23 +816,30 @@ impl PythonAnalysis<'_> {
         None
     }
 
-    /// Step 3.11.2 — Emit standard JWA / SSH / TLS algorithm identifier strings
+    /// Step 3.11.2 — Emit standard JWA / SSH / TLS / Noise algorithm identifier strings
     /// appearing as dict keys, comparisons, arguments, or table/container items.
     fn py_standard_identifier_string(&mut self, n: Node, raw: &str) {
         // The table lookup first: it spares the ancestor walk for almost every string.
-        let Some(id) = lookup_standard_identifier(raw) else {
-            return;
-        };
-        if !is_identifier_string_context(n, self.core.code) {
+        let noise = lookup_noise(raw);
+        let ids: Vec<StandardIdentifier> = lookup_standard_identifier(raw)
+            .into_iter()
+            .chain(noise.into_iter().flatten())
+            .collect();
+        if ids.is_empty() || !is_identifier_string_context(n, self.core.code) {
             return;
         }
-        let conf = if self.in_py_class_body() {
+        let is_default = n
+            .parent()
+            .is_some_and(|p| matches!(p.kind(), "default_parameter" | "typed_default_parameter"));
+        let conf = if is_default || self.in_py_class_body() {
             Confidence::ConfigurationDefault
         } else {
             Confidence::Resolved
         };
-        let idx = self.emit_standard_identifier(n, self.text(n), raw, id, conf, None);
-        self.record_ref_finding(n, idx);
+        for id in ids {
+            let idx = self.emit_standard_identifier(n, self.text(n), raw, id, conf, None);
+            self.record_ref_finding(n, idx);
+        }
     }
 }
 
@@ -921,6 +955,10 @@ fn is_identifier_string_context(n: Node, code: &str) -> bool {
         | "list"
         | "set"
         | "return_statement" => true,
+        // Parameter defaults (`def sign(data, alg="RS256")`).
+        "default_parameter" | "typed_default_parameter" => parent
+            .child_by_field_name("value")
+            .is_some_and(|v| v.id() == n.id()),
         // Direct constant assignment (`name = "RS256"`, `DEFAULT_ALG = "HS256"`).
         "assignment" => parent
             .child_by_field_name("right")
@@ -1019,6 +1057,22 @@ fn resolve_pyca_cipher_ref(leaf: &str) -> Option<(String, &'static str)> {
         _ => return None,
     };
     Some((leaf.into(), prim))
+}
+
+/// The algorithm and primitive of a pyca key class that belongs to one algorithm
+/// (`ed25519.Ed25519PrivateKey`), as a table that maps names to key classes gives it.
+fn resolve_pyca_key_class(path: &str) -> Option<(&'static str, &'static str)> {
+    let (_, class) = path.split_once('.')?;
+    match class
+        .strip_suffix("PrivateKey")
+        .or_else(|| class.strip_suffix("PublicKey"))?
+    {
+        "Ed25519" => Some(("Ed25519", "signature")),
+        "Ed448" => Some(("Ed448", "signature")),
+        "X25519" => Some(("X25519", "key-agree")),
+        "X448" => Some(("X448", "key-agree")),
+        _ => None,
+    }
 }
 
 fn resolve_pycryptodome_hash_ref(leaf: &str) -> Option<(String, &'static str)> {

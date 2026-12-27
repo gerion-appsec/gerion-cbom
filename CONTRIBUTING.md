@@ -47,13 +47,16 @@ A change to detection or export also needs a [comparison with `develop`](docs/de
 Detection rules live in each language's `config.toml`: [`lang/java/config.toml`](crates/core/src/lang/java/config.toml) and [`lang/python/config.toml`](crates/core/src/lang/python/config.toml). Kotlin reuses the Java file: [`lang/kotlin/queries.rs`](crates/core/src/lang/kotlin/queries.rs) builds the Kotlin queries from it. Add class names to an existing query group:
 
 ```toml
-# lang/java/config.toml: a Bouncy Castle engine or a Spring class
+# lang/java/config.toml: a Bouncy Castle engine, and a jjwt enum
 [[constructors]]
-classes = ["AESEngine", "BCryptPasswordEncoder"]
+packages = ["org.bouncycastle"]
+classes = ["AESEngine"]
 
 [[enum_constants]]
 classes = ["RsaSignatureAlgorithm"]
 ```
+
+A constructor counts only when its class is in one of `packages`.
 
 APIs whose arguments decide the algorithm or the material also need a semantic handler: Java and Kotlin handlers are in [`lang/jvm/`](crates/core/src/lang/jvm/), Python handlers in [`lang/semantic/`](crates/core/src/lang/semantic/). Library import rules and manifest readers are in [`ecosystem/`](crates/core/src/ecosystem/). Algorithm names, OIDs and security levels are in the [catalog](crates/core/src/catalog.rs).
 

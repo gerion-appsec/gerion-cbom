@@ -67,12 +67,13 @@ const GETTERS: &[(&str, &str)] = &[
 ];
 
 /// Kotlin properties that write through a Java setter the JVM handlers know, with the
-/// setter: TLS protocols and suites, jose4j headers, JJWT's signing key, Shiro's cipher and
+/// setter: TLS protocols, suites and socket factories, jose4j headers, JJWT's signing key, Shiro's cipher and
 /// hash services and the Password4j hash request builder.
 const SETTERS: &[(&str, &str)] = &[
     ("enabledProtocols", "setEnabledProtocols"),
     ("enabledCipherSuites", "setEnabledCipherSuites"),
     ("protocols", "setProtocols"),
+    ("sslSocketFactory", "setSSLSocketFactory"),
     ("algorithmHeaderValue", "setAlgorithmHeaderValue"),
     (
         "encryptionMethodHeaderParameter",
@@ -1450,10 +1451,11 @@ mod tests {
     fn setters_are_java_setters_of_their_property() {
         for (property, setter) in SETTERS {
             let rest = setter.strip_prefix("set").unwrap();
-            assert!(
-                property[..1] == rest[..1].to_lowercase() && property[1..] == rest[1..],
-                "{property} {setter}"
-            );
+            // Kotlin lowers a leading acronym as a whole: `setSSLSocketFactory` is
+            // `sslSocketFactory`.
+            let capitals = rest.chars().take_while(char::is_ascii_uppercase).count();
+            let (head, tail) = rest.split_at(capitals.saturating_sub(1).max(1));
+            assert_eq!(*property, head.to_lowercase() + tail, "{setter}");
         }
     }
 

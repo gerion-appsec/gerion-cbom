@@ -35,10 +35,9 @@ pub enum FindingKind {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Finding {
-    /// For key material: the name of the algorithm emitted at the same site, which the
-    /// exporter links the key to before trying the nearest compatible algorithm.
+    /// For key material: the algorithm it was created with, which the exporter links it to.
     #[serde(skip)]
-    pub direct_algorithm: Option<String>,
+    pub direct_algorithm: Option<AlgorithmLink>,
     /// PURL of the library that provides the asset, if known; the exporter adds the asset to
     /// that library's `provides`.
     #[serde(skip)]
@@ -58,6 +57,22 @@ pub struct Finding {
     pub kind: FindingKind,
     /// The unversioned PURL of a library finding.
     pub purl: Option<String>,
+}
+
+/// The algorithm finding that a key belongs to, in the key's own file.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AlgorithmLink {
+    /// The name the algorithm was emitted with.
+    pub name: String,
+    /// The line and offset of the algorithm; `None` when they are the key's own.
+    pub site: Option<(usize, usize)>,
+}
+
+impl From<String> for AlgorithmLink {
+    /// The algorithm `name` at the key's own site.
+    fn from(name: String) -> Self {
+        Self { name, site: None }
+    }
 }
 
 /// How directly a finding was established, ordered from weakest to strongest. It becomes the

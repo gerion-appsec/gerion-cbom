@@ -1267,10 +1267,7 @@ impl PythonAnalysis<'_> {
 
     /// Step 3.8 — `argon2.PasswordHasher`, `argon2.low_level.hash_secret[_raw]`.
     fn argon2(&mut self, f: Node, path: &str, args: &[Node], provider: Option<String>) -> Value {
-        if args
-            .iter()
-            .any(|a| matches!(a.kind(), "dictionary_splat" | "list_splat"))
-        {
+        if has_unpacked_argument(args) {
             return Value::Unknown;
         }
         let low_level = matches!(
@@ -1741,6 +1738,70 @@ impl PythonAnalysis<'_> {
         }
     }
 
+    /// python-ecdsa (`ecdsa.*`): signing and verifying keys on their curve, and `ECDH`.
+    fn python_ecdsa(
+        &mut self,
+        f: Node,
+        path: &str,
+        args: &[Node],
+        provider: Option<String>,
+    ) -> Value {
+        let mut names = path.rsplit('.');
+        let (member, owner) = (names.next().unwrap_or(path), names.next().unwrap_or(""));
+        // The position of the curve argument; a PEM or DER key carries its own curve.
+        let (kind, curve_at) = match (owner, member) {
+            (_, "ECDH") => (None, Some(0)),
+            ("SigningKey", "generate") => (Some("private-key"), Some(0)),
+            ("SigningKey", "from_string" | "from_secret_exponent") => {
+                (Some("private-key"), Some(1))
+            }
+            ("SigningKey", "from_pem" | "from_der") => (Some("private-key"), None),
+            ("VerifyingKey", "from_string" | "from_public_point") => (Some("public-key"), Some(1)),
+            ("VerifyingKey", "from_pem" | "from_der") => (Some("public-key"), None),
+            _ => return Value::Unknown,
+        };
+        let curve_arg = curve_at.and_then(|at| self.kw_or_pos(args, "curve", at));
+        let curve_name = match curve_arg.map(|arg| self.value(arg)) {
+            Some(Value::Path(p)) if p.starts_with("ecdsa.") => {
+                p.rsplit('.').next().map(str::to_string)
+            }
+            // The library's default curve, unless an unpacked argument may hold another.
+            None if curve_at.is_some() && kind.is_some() && !has_unpacked_argument(args) => {
+                Some("NIST192p".into())
+            }
+            _ => None,
+        };
+        let curve = curve_name
+            .as_deref()
+            .and_then(ecdsa_curve)
+            .map(str::to_string);
+        let Some(kind) = kind else {
+            return self.algorithm(
+                f,
+                AlgorithmSpec::new(path, "ECDH", "key-agree")
+                    .curve(curve)
+                    .provider(provider),
+            );
+        };
+        let algorithm = curve_name
+            .as_deref()
+            .filter(|name| matches!(*name, "Ed25519" | "Ed448"))
+            .unwrap_or("ECDSA");
+        self.key(
+            f,
+            KeySpec {
+                symbol: path,
+                kind,
+                function: (member == "generate").then_some("keygen"),
+                size: None,
+                algorithm,
+                primitive: "signature",
+                curve,
+                provider,
+            },
+        )
+    }
+
     /// LibOQS-Python (`oqs.KeyEncapsulation`, `oqs.Signature`, `oqs.StatefulSignature`, `oqs.randombytes`).
     fn liboqs(&mut self, f: Node, path: &str, args: &[Node], provider: Option<String>) -> Value {
         match path {
@@ -1834,6 +1895,21 @@ impl PythonAnalysis<'_> {
                 provider,
             },
         );
+    }
+
+    /// pyca `x509.<name>(...)`: loading or building a certificate, and drawing a serial number
+    /// from `os.urandom`. A certificate request is not a certificate.
+    fn pyca_x509(&mut self, f: Node, symbol: &str, name: &str, provider: Option<String>) {
+        match name {
+            "load_pem_x509_certificate"
+            | "load_pem_x509_certificates"
+            | "load_der_x509_certificate"
+            | "CertificateBuilder" => {
+                self.emit_certificate(f, "X.509", symbol, provider);
+            }
+            "random_serial_number" => self.emit_strong_random(f, symbol, "os.urandom", provider),
+            _ => {}
+        }
     }
 
     /// Handle `key.sign(...)`, `key.verify(...)`, `key.encrypt(...)`, `key.decrypt(...)`
@@ -2025,6 +2101,7 @@ impl PythonAnalysis<'_> {
                         || p == "pyotp" || p.starts_with("pyotp.")
                         || p == "nacl" || p.starts_with("nacl.")
                         || p == "oqs" || p.starts_with("oqs.")
+                        || p == "ecdsa" || p.starts_with("ecdsa.")
                         || (p == self.text(obj) && matches!(p.as_str(), "random" | "os" | "secrets"))
             );
             if !recognized {
@@ -2115,7 +2192,7 @@ impl PythonAnalysis<'_> {
                         return Value::Unknown;
                     }
                     Value::Key(origin, bits) => {
-                        if method == "public_key" {
+                        if matches!(method, "public_key" | "get_verifying_key") {
                             return Value::Key(origin, bits);
                         }
                         if matches!(method, "sign" | "verify" | "encrypt" | "decrypt")
@@ -2368,6 +2445,18 @@ impl PythonAnalysis<'_> {
             // Step 3.11.5 — PyNaCl
             if path.starts_with("nacl.") {
                 return self.pynacl(f, &path, provider);
+            }
+            // python-ecdsa
+            if path.starts_with("ecdsa.") {
+                return self.python_ecdsa(f, &path, &args, provider);
+            }
+            // gRPC channels and servers over TLS
+            if matches!(
+                path.as_str(),
+                "grpc.ssl_channel_credentials" | "grpc.ssl_server_credentials"
+            ) {
+                self.emit_protocol(f, "TLS", &path, None);
+                return Value::Unknown;
             }
             // LibOQS-Python
             if path.starts_with("oqs.") {
@@ -2629,6 +2718,9 @@ impl PythonAnalysis<'_> {
                 })
                 .unwrap_or_default();
             Value::Instance(InstanceKind::RsaOaep, hash, provider)
+        } else if let Some(name) = primitive_path.strip_prefix("x509.") {
+            self.pyca_x509(f, symbol, name, provider);
+            Value::Unknown
         } else if let Some(load_fn) = primitive_path.strip_prefix("serialization.")
             && matches!(
                 load_fn,
@@ -3500,4 +3592,24 @@ fn python_hash_name(name: &str) -> String {
         return name.replace('_', "");
     }
     name.replace('_', "-")
+}
+
+/// Whether a call unpacks a sequence or a mapping (`f(*args)`, `f(**options)`), so an argument
+/// that is not written may still be given.
+fn has_unpacked_argument(args: &[Node]) -> bool {
+    args.iter()
+        .any(|a| matches!(a.kind(), "dictionary_splat" | "list_splat"))
+}
+
+/// The registry name of the python-ecdsa curve object `name` (`NIST256p`).
+fn ecdsa_curve(name: &str) -> Option<&'static str> {
+    match name {
+        "NIST192p" => Some("nist/P-192"),
+        "NIST224p" => Some("nist/P-224"),
+        "NIST256p" => Some("nist/P-256"),
+        "NIST384p" => Some("nist/P-384"),
+        "NIST521p" => Some("nist/P-521"),
+        "SECP256k1" => Some("secg/secp256k1"),
+        _ => None,
+    }
 }

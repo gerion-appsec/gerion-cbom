@@ -55,6 +55,14 @@ pub(crate) const OKHTTP: &str = "pkg:maven/com.squareup.okhttp3/okhttp";
 pub(crate) const OKIO: &str = "pkg:maven/com.squareup.okio/okio";
 /// PURL of Google Tink.
 pub(crate) const TINK: &str = "pkg:maven/com.google.crypto.tink/tink";
+/// PURL of Apache `HttpClient` 4.
+pub(crate) const HTTPCLIENT: &str = "pkg:maven/org.apache.httpcomponents/httpclient";
+/// PURL of Apache `HttpClient` 5.
+pub(crate) const HTTPCLIENT5: &str = "pkg:maven/org.apache.httpcomponents.client5/httpclient5";
+/// PURL of Netty's TLS handler.
+pub(crate) const NETTY: &str = "pkg:maven/io.netty/netty-handler";
+/// PURL of the Netty that gRPC repackages.
+pub(crate) const GRPC_NETTY_SHADED: &str = "pkg:maven/io.grpc/grpc-netty-shaded";
 /// PURL of kotpass, the `KeePass` (KDBX) library whose engines port Bouncy Castle's.
 pub(crate) const KOTPASS: &str = "pkg:maven/app.keemobile/kotpass";
 
@@ -190,6 +198,23 @@ static LIBRARIES: &[LibraryRule] = &[
         OKHTTP,
     ),
     LibraryRule::exact(&["okio.HashingSink", "okio.HashingSource"], "Okio", OKIO),
+    // Only the TLS classes of the HTTP and network libraries.
+    LibraryRule::package(
+        &["org.apache.http.conn.ssl"],
+        "Apache HttpClient",
+        HTTPCLIENT,
+    ),
+    LibraryRule::package(
+        &["org.apache.hc.client5.http.ssl"],
+        "Apache HttpClient 5",
+        HTTPCLIENT5,
+    ),
+    LibraryRule::package(&["io.netty.handler.ssl"], "Netty", NETTY),
+    LibraryRule::package(
+        &["io.grpc.netty.shaded.io.netty.handler.ssl"],
+        "gRPC Netty Shaded",
+        GRPC_NETTY_SHADED,
+    ),
     LibraryRule::package(
         &["org.apache.commons.crypto"],
         "Apache Commons Crypto",

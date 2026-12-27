@@ -344,12 +344,93 @@ class Libs {
 }
 """
 
+TOKENS_KOTLIN = """\
+import com.auth0.jwt.JWT
+import com.auth0.jwt.algorithms.Algorithm
+import com.nimbusds.jose.JWEAlgorithm
+import com.nimbusds.jose.JWSAlgorithm
+import java.math.BigInteger
+import java.security.KeyFactory
+import java.security.interfaces.RSAPublicKey
+import java.security.spec.ECPublicKeySpec
+import java.security.spec.RSAPrivateCrtKeySpec
+import java.security.spec.RSAPublicKeySpec
+import javax.crypto.spec.DHParameterSpec
+
+class Tokens {
+    fun jwt(pub: RSAPublicKey, secret: String) {
+        val rsa = Algorithm.RSA256(pub, null)
+        JWT.create().sign(rsa)
+        JWT.require(Algorithm.HMAC512(secret)).build()
+    }
+    fun families(alg: JWSAlgorithm): Boolean {
+        accept(JWSAlgorithm.Family.RSA)
+        accept(JWSAlgorithm.Family.EC)
+        accept(JWSAlgorithm.Family.HMAC_SHA)
+        accept(JWSAlgorithm.Family.ED)
+        accept(JWEAlgorithm.Family.ECDH_ES)
+        return JWSAlgorithm.Family.SIGNATURE.contains(alg) || JWSAlgorithm.Family.RSA.contains(alg)
+    }
+    fun reference() = listOf<JWSAlgorithm>().filter(JWSAlgorithm.Family.EC::contains)
+    fun nothing() {
+    }
+    fun keys(n: BigInteger, e: BigInteger) {
+        val dh = DHParameterSpec(n, e)
+        val rsa = RSAPublicKeySpec(n, e)
+        KeyFactory.getInstance("RSA").generatePublic(rsa)
+        val ec = ECPublicKeySpec(null, null)
+    }
+    fun typed(spec: Any): Boolean = spec is RSAPrivateCrtKeySpec
+}
+"""
+
+TOKENS_JAVA = """\
+import com.auth0.jwt.JWT;
+import com.auth0.jwt.algorithms.Algorithm;
+import com.nimbusds.jose.JWEAlgorithm;
+import com.nimbusds.jose.JWSAlgorithm;
+import java.math.BigInteger;
+import java.security.KeyFactory;
+import java.security.interfaces.RSAPublicKey;
+import java.security.spec.ECPublicKeySpec;
+import java.security.spec.RSAPrivateCrtKeySpec;
+import java.security.spec.RSAPublicKeySpec;
+import javax.crypto.spec.DHParameterSpec;
+
+class Tokens {
+    void jwt(RSAPublicKey pub, String secret) {
+        Algorithm rsa = Algorithm.RSA256(pub, null);
+        JWT.create().sign(rsa);
+        JWT.require(Algorithm.HMAC512(secret)).build();
+    }
+    boolean families(JWSAlgorithm alg) {
+        accept(JWSAlgorithm.Family.RSA);
+        accept(JWSAlgorithm.Family.EC);
+        accept(JWSAlgorithm.Family.HMAC_SHA);
+        accept(JWSAlgorithm.Family.ED);
+        accept(JWEAlgorithm.Family.ECDH_ES);
+        return JWSAlgorithm.Family.SIGNATURE.contains(alg) || JWSAlgorithm.Family.RSA.contains(alg);
+    }
+    Object reference(java.util.stream.Stream<JWSAlgorithm> s) { return s.filter(JWSAlgorithm.Family.EC::contains); }
+    void nothing() {
+    }
+    void keys(BigInteger n, BigInteger e) throws Exception {
+        var dh = new DHParameterSpec(n, e);
+        var rsa = new RSAPublicKeySpec(n, e);
+        KeyFactory.getInstance("RSA").generatePublic(rsa);
+        var ec = new ECPublicKeySpec(null, null);
+    }
+    boolean typed(Object spec) { return spec instanceof RSAPrivateCrtKeySpec; }
+}
+"""
+
 PARITY = [
     pytest.param("Keys", ANDROID_KOTLIN, ANDROID_JAVA, id="android-keystore-and-androidx"),
     pytest.param("Pairs", KEYPAIR_KOTLIN, KEYPAIR_JAVA, id="android-key-pairs-and-protection"),
     pytest.param("Net", OKHTTP_KOTLIN, OKHTTP_JAVA, id="okhttp"),
     pytest.param("Hashes", OKIO_KOTLIN, OKIO_JAVA, id="okio"),
     pytest.param("Libs", LIBRARIES_KOTLIN, LIBRARIES_JAVA, id="tink-nimbus-bouncy-castle"),
+    pytest.param("Tokens", TOKENS_KOTLIN, TOKENS_JAVA, id="auth0-nimbus-families-key-specs"),
 ]
 
 
@@ -456,6 +537,22 @@ def test_tink_nimbus_and_bouncy_castle(tmp_path: Path) -> None:
     assert 14 not in [line for lines in found.values() for line in lines]
 
 
+def test_auth0_algorithms_nimbus_families_and_key_specs(tmp_path: Path) -> None:
+    found = _by_name(_scan(tmp_path, "Tokens.kt", TOKENS_KOTLIN))
+    assert found["RSA-PKCS1-1.5-SHA-256"] == [15, 16]
+    assert found["HMAC-SHA-512"] == [17]
+    # A family names the algorithm without a hash or a curve; asking whether it contains an
+    # algorithm only compares.
+    assert found["ECDSA"] == [21]
+    assert found["HMAC"] == [22]
+    assert found["EdDSA"] == [23]
+    assert found["ECDH"] == [24]
+    # A key or parameter specification names the algorithm it belongs to; a type test does not.
+    assert found["DH"] == [31]
+    assert found["EC"] == [34]
+    assert found["RSA"] == [20, 32, 33, 33]
+
+
 NEGATIVES = {
     # A project class named like the platform ones, without the import.
     "Own.kt": """\
@@ -470,6 +567,23 @@ class Own {
         val alg = KeyProperties.KEY_ALGORITHM_AES
         val d = data.sha256()
         val s = MasterKey.Builder(this).build()
+    }
+}
+""",
+    # A project's own algorithm factory, families and specifications.
+    "OwnTokens.kt": """\
+package app
+
+import com.example.Algorithm
+import com.example.JWSAlgorithm
+import com.example.DHParameterSpec
+
+class OwnTokens {
+    fun run() {
+        val a = Algorithm.RSA256(null)
+        val f = JWSAlgorithm.Family.RSA
+        val s = DHParameterSpec(null)
+        val k = RSAPublicKeySpec(null)
     }
 }
 """,
@@ -500,7 +614,128 @@ class MockTest {
 }
 
 
+# A constructor the library also has, by the way the file names the class; `{new}` is empty in
+# Kotlin and `new ` in Java. Kotlin adds the import alias.
+FOREIGN_CONSTRUCTORS = {
+    "own-package": ("package app;", "SecureRandom", "AESEngine"),
+    "other-import": (
+        "import com.example.SecureRandom;\nimport com.example.AESEngine;",
+        "SecureRandom",
+        "AESEngine",
+    ),
+    "other-wildcard": ("import com.example.*;", "SecureRandom", "AESEngine"),
+}
+LIBRARY_CONSTRUCTORS = {
+    "import": (
+        "import java.security.SecureRandom;\nimport org.bouncycastle.crypto.engines.AESEngine;",
+        "SecureRandom",
+        "AESEngine",
+    ),
+    "wildcard": (
+        "import java.security.*;\nimport org.bouncycastle.crypto.engines.*;",
+        "SecureRandom",
+        "AESEngine",
+    ),
+    "full-name": (
+        "import org.bouncycastle.crypto.engines.AESEngine;",
+        "java.security.SecureRandom",
+        "AESEngine",
+    ),
+}
+KOTLIN_FOREIGN_ALIAS = (
+    "import com.example.Foo as SecureRandom\nimport com.example.Bar as AESEngine",
+    "SecureRandom",
+    "AESEngine",
+)
+KOTLIN_LIBRARY_ALIAS = (
+    """\
+import java.security.SecureRandom as Rng
+import org.bouncycastle.crypto.engines.AESEngine as Block""",
+    "Rng",
+    "Block",
+)
+
+
+def _constructors(case: tuple[str, str, str], language: str) -> str:
+    header, random, engine = case
+    if language == "java":
+        return f"{header}\nclass Use {{ Object r = new {random}(); Object e = new {engine}(); }}\n"
+    return f"{header.replace(';', '')}\nclass Use {{ val r = {random}(); val e = {engine}() }}\n"
+
+
+@pytest.mark.parametrize(
+    "case,language",
+    [(case, language) for case in FOREIGN_CONSTRUCTORS.values() for language in ("java", "kt")]
+    + [(KOTLIN_FOREIGN_ALIAS, "kt")],
+)
+def test_a_constructor_of_another_class_with_a_library_name_reports_nothing(
+    tmp_path: Path, case: tuple[str, str, str], language: str
+) -> None:
+    assert _by_name(_scan(tmp_path, f"Use.{language}", _constructors(case, language))) == {}
+
+
+@pytest.mark.parametrize(
+    "case,language",
+    [(case, language) for case in LIBRARY_CONSTRUCTORS.values() for language in ("java", "kt")]
+    + [(KOTLIN_LIBRARY_ALIAS, "kt")],
+)
+def test_a_library_constructor_is_reported_however_it_is_named(
+    tmp_path: Path, case: tuple[str, str, str], language: str
+) -> None:
+    found = _by_name(_scan(tmp_path, f"Use.{language}", _constructors(case, language)))
+    line = case[0].count("\n") + 2
+    assert found == {"SecureRandom": [line], "AES": [line]}
+
+
 @pytest.mark.parametrize("name", sorted(NEGATIVES))
 def test_same_named_classes_and_mocks_report_nothing(tmp_path: Path, name: str) -> None:
     bom = _scan(tmp_path, name, NEGATIVES[name])
     assert _by_name(bom) == {}
+
+
+@pytest.mark.parametrize(
+    "test",
+    [
+        "alg in JWSAlgorithm.Family.EC",
+        "alg !in JWSAlgorithm.Family.EC",
+        "when (alg) { in JWSAlgorithm.Family.EC -> true; else -> false }",
+        "JWSAlgorithm.Family.EC?.contains(alg)",
+    ],
+)
+def test_kotlin_membership_of_a_nimbus_family_is_not_a_use(tmp_path: Path, test: str) -> None:
+    source = f"import com.nimbusds.jose.JWSAlgorithm\nfun check(alg: JWSAlgorithm) = {test}\n"
+    assert _by_name(_scan(tmp_path, "Check.kt", source)) == {}
+
+
+@pytest.mark.parametrize(
+    ("name", "source"),
+    [
+        ("A.java", "import com.ex.BCryptPasswordEncoder;\nclass A { Object o = new BCryptPasswordEncoder(); }"),
+        ("A.kt", "import com.ex.SCryptPasswordEncoder\nval o = SCryptPasswordEncoder()\n"),
+        ("A.java", 'package app;\nclass A { Object o = new SecretKeySpec(k, "AES"); }'),
+        ("A.kt", "import java.security.*\nclass SecureRandom\nval r = SecureRandom()\n"),
+        ("A.java", "import org.bouncycastle.crypto.engines.*;\nclass A { Object o = new AESEngine(); static class AESEngine {} }"),
+        ("A.java", "import java.security.spec.*;\nclass A { Object o = new RSAPublicKeySpec(n, e); static class RSAPublicKeySpec {} }"),
+    ],
+)  # fmt: skip
+def test_a_project_class_with_a_library_name_is_not_the_library(
+    tmp_path: Path, name: str, source: str
+) -> None:
+    assert _by_name(_scan(tmp_path, name, source)) == {}
+
+
+def test_a_class_declared_in_the_library_itself_is_the_library(tmp_path: Path) -> None:
+    source = (
+        "package org.springframework.security.crypto.scrypt;\n"
+        "class SCryptPasswordEncoder {\n"
+        "    static Object create() { return new SCryptPasswordEncoder(); }\n"
+        "}\n"
+    )
+    assert _by_name(_scan(tmp_path, "SCryptPasswordEncoder.java", source)) == {"scrypt": [3]}
+
+
+def test_spongy_castle_is_bouncy_castle(tmp_path: Path) -> None:
+    source = (
+        "import org.spongycastle.crypto.engines.AESEngine;\nclass A { Object o = new AESEngine(); }"
+    )
+    assert _by_name(_scan(tmp_path, "A.java", source))["AES"] == [2]

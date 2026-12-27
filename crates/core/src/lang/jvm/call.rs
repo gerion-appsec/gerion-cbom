@@ -210,6 +210,12 @@ pub(in crate::lang) trait JvmSyntax: Grammar + TaintSyntax {
     /// other node, and when the reference names no method. Kotlin: `callable_reference`.
     fn method_reference_name(n: Node<'_>) -> Option<Node<'_>>;
 
+    /// Whether `n` is the collection of a membership operator. Kotlin: `x in n`, `x !in n` and
+    /// the `in n` branch of a `when`. Java has no such operator.
+    fn is_membership_operand(_n: Node<'_>) -> bool {
+        false
+    }
+
     /// The name of the enum constant `n` (`AES` in `enum Alg { AES("AES") }`). Kotlin:
     /// `enum_entry`.
     fn enum_constant_name(n: Node<'_>) -> Option<Node<'_>>;

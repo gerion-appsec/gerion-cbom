@@ -46,7 +46,7 @@ pub(in crate::lang) use self::value::{
 };
 pub(in crate::lang) use self::walk::{ForEachParts, Grammar, Role};
 use crate::catalog::lookup_algorithm;
-use crate::finding::{Confidence, FileLocation, Finding, FindingKind};
+use crate::finding::{AlgorithmLink, Confidence, FileLocation, Finding, FindingKind};
 use crate::identifiers::StandardIdentifier;
 use crate::lang::jvm::{JavaAnalysis, JavaContext};
 use crate::model::{AlgorithmProperties, CryptoProperties};
@@ -176,8 +176,9 @@ pub(in crate::lang) struct SemanticCore<'a> {
     pub(in crate::lang) replaced: HashSet<(usize, usize)>,
     /// The provider PURL for each location, applied to findings without one.
     pub(in crate::lang) attributions: HashMap<(usize, usize), String>,
-    /// The size of the key assigned to a declared key type, by the location of the type.
-    declared_key_sizes: HashMap<(usize, usize), u32>,
+    /// The key that each declared type is given (`PrivateKey key = pair.getPrivate()`), by the
+    /// type's site: the index of its algorithm in `findings`, and its size.
+    declared_keys: HashMap<(usize, usize), (usize, Option<u32>)>,
     /// The size of the key that initialises the operation created by each finding; `None` once
     /// keys of different or unknown sizes do.
     operation_key_sizes: HashMap<usize, Option<u32>>,
@@ -243,7 +244,7 @@ impl<'a> SemanticCore<'a> {
             suppressed_findings: HashSet::new(),
             replaced: HashSet::new(),
             attributions: HashMap::new(),
-            declared_key_sizes: HashMap::new(),
+            declared_keys: HashMap::new(),
             operation_key_sizes: HashMap::new(),
         }
     }
@@ -260,7 +261,7 @@ impl<'a> SemanticCore<'a> {
     }
     /// Settle the declaration of a key, `KeyPair pair = generator.generateKeyPair()`, so that one
     /// key is one asset: the declared type at `ty` adds nothing when `value` already reported a
-    /// key of that type, and otherwise takes the size of the key it is given.
+    /// key of that type, and otherwise takes the algorithm and the size of the key it is given.
     pub(in crate::lang) fn settle_declared_key(&mut self, ty: Node, value: Node) {
         let declared = match self.text(ty).rsplit('.').next() {
             Some("Key" | "KeyPair") => "key",
@@ -286,9 +287,10 @@ impl<'a> SemanticCore<'a> {
             .any(|m| m.type_ == declared || (generic && m.type_.ends_with("key")));
         if reported {
             self.replace(ty);
-        } else if let Value::Key(_, Some(bits)) = self.value(value) {
+        } else if let Value::Key(origin, bits) = self.value(value) {
             let p = ty.start_position();
-            self.declared_key_sizes.insert((p.row + 1, p.column), bits);
+            self.declared_keys
+                .insert((p.row + 1, p.column), (origin, bits));
         }
     }
     /// Record that a key of `bits` bits initialises the operation created at `origin`. When every
@@ -321,6 +323,31 @@ impl<'a> SemanticCore<'a> {
                 _ => return None,
             }
         }
+    }
+    /// Emit the certificate asset of the type `name` (`X.509`) that `symbol` loads or creates.
+    pub(in crate::lang) fn emit_certificate(
+        &mut self,
+        n: Node,
+        name: &str,
+        symbol: &str,
+        provider: Option<String>,
+    ) -> &mut Finding {
+        let normalized = if name.eq_ignore_ascii_case("X509") || name.eq_ignore_ascii_case("X.509")
+        {
+            "X.509".to_string()
+        } else {
+            name.to_string()
+        };
+        self.emit(
+            n,
+            Emission {
+                symbol,
+                name: normalized,
+                props: CryptoProperties::from_material("certificate"),
+                parent: None,
+                provider,
+            },
+        )
     }
     pub(in crate::lang) fn emit_protocol(
         &mut self,
@@ -390,7 +417,7 @@ impl<'a> SemanticCore<'a> {
         let pos = n.start_position();
         let index = self.findings.len();
         self.findings.push(Finding {
-            direct_algorithm: parent,
+            direct_algorithm: parent.map(Into::into),
             provider_purl: provider,
             kind: FindingKind::Asset,
             name,
@@ -642,15 +669,20 @@ impl<'a> SemanticCore<'a> {
                     .contains(&(f.location.line, f.location.offset))
         });
         for finding in findings.iter_mut() {
-            if let Some(bits) = self
-                .declared_key_sizes
+            if let Some((origin, bits)) = self
+                .declared_keys
                 .get(&(finding.location.line, finding.location.offset))
                 && let Some(material) = finding
                     .properties
                     .as_mut()
                     .and_then(|p| p.related_crypto_material_properties.as_mut())
             {
-                material.size.get_or_insert(*bits);
+                material.size = material.size.or(*bits);
+                let algorithm = &self.findings[*origin];
+                finding.direct_algorithm = Some(AlgorithmLink {
+                    name: algorithm.name.clone(),
+                    site: Some((algorithm.location.line, algorithm.location.offset)),
+                });
             }
             if finding.kind != FindingKind::Library
                 && finding.provider_purl.is_none()
@@ -778,6 +810,18 @@ pub(in crate::lang) trait CoreAccess<'a> {
     }
     fn emit_protocol(&mut self, n: Node, version: &str, symbol: &str, provider: Option<String>) {
         self.core_mut().emit_protocol(n, version, symbol, provider);
+    }
+    fn emit_certificate<'s>(
+        &'s mut self,
+        n: Node,
+        name: &str,
+        symbol: &str,
+        provider: Option<String>,
+    ) -> &'s mut Finding
+    where
+        'a: 's,
+    {
+        self.core_mut().emit_certificate(n, name, symbol, provider)
     }
     fn emit_metadata_property(
         &mut self,

@@ -47,6 +47,8 @@ pub(in crate::lang) struct JvmState<'a> {
     pub(in crate::lang) stub_spans: Vec<(Point, Point)>,
     /// Whether the file imports Mockito and `MockK`, read at its first call.
     pub(in crate::lang) mock_libraries: Option<(bool, bool)>,
+    /// The names of the types the file declares, read when a rule first needs them.
+    pub(in crate::lang) own_types: Option<HashSet<String>>,
     /// The enum declaration (by node id) whose entries are being recorded, and whether it
     /// overrides `toString`, read at its first entry.
     pub(in crate::lang) enum_to_string: Option<(usize, bool)>,
@@ -104,6 +106,7 @@ impl<'a, S: JvmSyntax> JvmAnalysis<'a, S> {
                 stub_depth: 0,
                 stub_spans: Vec::new(),
                 mock_libraries: None,
+                own_types: None,
                 enum_to_string: None,
             },
             syntax: PhantomData,
@@ -116,6 +119,39 @@ impl<'a, S: JvmSyntax> JvmAnalysis<'a, S> {
             .wildcards
             .iter()
             .any(|p| p == prefix || p.starts_with(&format!("{prefix}.")))
+    }
+
+    /// Whether the file of `n` declares a type named `name`, which then wins over a wildcard
+    /// import.
+    pub(super) fn declares_type(&mut self, n: Node, name: &str) -> bool {
+        let code = self.core.code;
+        self.java
+            .own_types
+            .get_or_insert_with(|| {
+                let root = std::iter::successors(Some(n), Node::parent).last();
+                let mut pending: Vec<Node> = root.into_iter().collect();
+                let mut names = HashSet::new();
+                while let Some(node) = pending.pop() {
+                    if let Some(name) = S::class_decl(node).and_then(|class| class.name) {
+                        names.insert(code[name.byte_range()].to_string());
+                    }
+                    let mut cursor = node.walk();
+                    pending.extend(node.named_children(&mut cursor));
+                }
+                names
+            })
+            .contains(name)
+    }
+
+    /// The string literals among `nodes`, each with its node.
+    pub(super) fn literals<'t>(&self, nodes: &[Node<'t>]) -> Vec<(Node<'t>, String)> {
+        nodes
+            .iter()
+            .filter_map(|n| match self.value(*n) {
+                Value::Literal(s) => Some((*n, s)),
+                _ => None,
+            })
+            .collect()
     }
 
     /// Whether the class path `path` names a class of jjwt or Spring Security's JOSE support,
@@ -135,11 +171,7 @@ impl<'a, S: JvmSyntax> JvmAnalysis<'a, S> {
                     import.starts_with(&format!("{package}."))
                         && import.ends_with(&format!(".{head}"))
                 })
-                || self
-                    .java
-                    .project
-                    .package_name()
-                    .is_some_and(|p| p == *package || p.starts_with(&format!("{package}.")))
+                || self.is_in_own_package(package)
         })
     }
 
@@ -162,12 +194,15 @@ impl<'a, S: JvmSyntax> JvmAnalysis<'a, S> {
             return true;
         }
         path.starts_with(char::is_uppercase)
-            && (self.has_wildcard(package)
-                || self
-                    .java
-                    .project
-                    .package_name()
-                    .is_some_and(|p| p == package || p.starts_with(&format!("{package}."))))
+            && (self.has_wildcard(package) || self.is_in_own_package(package))
+    }
+
+    /// Whether the file itself is in `package` or a package below it.
+    pub(super) fn is_in_own_package(&self, package: &str) -> bool {
+        self.java
+            .project
+            .package_name()
+            .is_some_and(|p| p == package || p.starts_with(&format!("{package}.")))
     }
 
     /// The owner and name, in a method key, of the Kotlin top-level function that the
