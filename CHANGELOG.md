@@ -4,6 +4,8 @@ Changes that a user can notice. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-27
+
 ### Changed
 
 - **Breaking:** a key whose code does not say its algorithm, such as one loaded with `load_pem_private_key`, is named by its type alone (`private-key`) and links to no algorithm. It took the name of the nearest compatible algorithm in the file, with confidence 0.4, which could be another key's. Comparing a new CBOM with an older one shows these keys as replaced.
