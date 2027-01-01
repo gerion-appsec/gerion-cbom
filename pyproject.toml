@@ -1,5 +1,5 @@
 [build-system]
-requires = ["maturin==1.16.0"]
+requires = ["maturin==1.17.3"]
 build-backend = "maturin"
 
 [project]
@@ -47,7 +47,7 @@ module-name = "gerion_cbom._gerion_cbom"
 python-source = "python"
 
 [project.optional-dependencies]
-dev = ["ruff==0.17.7", "mypy==2.5.0", "pytest>=9.2,<10", "cyclonedx-python-lib[json-validation]>=11.14,<12"]
+dev = ["ruff==0.17.8", "mypy==2.5.0", "pytest>=9.2,<10", "cyclonedx-python-lib[json-validation]>=11.14,<12"]
 
 [project.scripts]
 gerion-cbom = "gerion_cbom.cli:app"
